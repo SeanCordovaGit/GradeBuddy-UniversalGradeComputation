@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String     @id @default(uuid())
+  email     String     @unique
+  name      String?
+  semesters Semester[]
+  createdAt DateTime   @default(now())
+}
+
+model Semester {
+  id           String    @id @default(uuid())
+  name         String    // e.g., "1st Semester"
+  academicYear String    // e.g., "2025-2026"
+  college      String?   // e.g., "CICS"
+  gwa          Float     @default(0)
+
+  hasMonthlies Boolean   @default(false)
+  hasShiftings Boolean   @default(false) // NEW: Toggle for shiftings
+  
+  userId       String?
+  user         User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  
+  subjects     Subject[]
+  createdAt    DateTime  @default(now())
+}
+
+model GradingTemplate {
+  id                String    @id @default(uuid())
+  name              String    // e.g., "EE2331 Base 60 System"
+  passingRaw        Float     @default(60)
+  passingTransmuted Float     @default(75)
+  
+  // We store your dynamic periods/components array here as JSON
+  periodsData       Json      
+  
+  subjects          Subject[]
+  createdAt         DateTime  @default(now())
+}
+
+model Subject {
+  id          String           @id @default(uuid())
+  code        String           // e.g., "EE2331"
+  description String           // e.g., "Electrical Circuits"
+  lecUnits    Float            @default(3)
+  labUnits    Float            @default(0)
+  
+  // GRADES:
+  monthlies   Float?
+  prelims     Float?
+  finals      Float?
+  
+  firstShift  Float?           // NEW: 1st Shifting Grade
+  secondShift Float?           // NEW: 2nd Shifting Grade
+
+  finalRating Float?
+  
+  // We store the user's specific typed-in scores here
+  gradeData   Json?            
+  
+  semesterId  String
+  semester    Semester         @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  
+  templateId  String?
+  template    GradingTemplate? @relation(fields: [templateId], references: [id])
+
+  createdAt   DateTime         @default(now())
+}

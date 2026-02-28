@@ -1,0 +1,190 @@
+"use client";
+
+import { useState } from "react";
+import { Calendar, ChevronDown, Check } from "lucide-react";
+
+interface AddSemesterModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSuccess: () => void;
+}
+
+export default function AddSemesterModal({ isOpen, onClose, onSuccess }: AddSemesterModalProps) {
+  const [isYearPickerOpen, setIsYearPickerOpen] = useState(false);
+  
+  const startYear = 2025;
+  const yearOptions = Array.from({ length: 6 }, (_, i) => startYear + i);
+
+  const [formData, setFormData] = useState({
+    name: "1st Semester",
+    academicYear: "2025-2026",
+    college: "CICS",
+    hasMonthlies: false, // New Boolean State
+  });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  if (!isOpen) return null;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    try {
+      const response = await fetch("/api/semesters", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData),
+      });
+      if (response.ok) {
+        onSuccess();
+        onClose();
+      }
+    } catch (error) {
+      console.error("Submission failed:", error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/10" onClick={onClose} />
+      
+      <div className="relative bg-white dark:bg-neutral-950 border-2 border-amber-200 dark:border-neutral-800 w-full max-w-md rounded-3xl shadow-2xl p-8 animate-in fade-in zoom-in duration-300">
+        <h2 className="text-3xl font-black mb-8 uppercase tracking-tighter">
+          Create <span className="text-[#c2410c]">Term</span> 🐯
+        </h2>
+        
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Term Selection */}
+          <div className="space-y-2">
+            <label className="text-[11px] font-black uppercase text-neutral-400 tracking-widest ml-1">Academic Term</label>
+            <div className="relative">
+              <select 
+                className="w-full p-4 rounded-2xl border-2 border-neutral-100 dark:border-neutral-900 bg-neutral-50 dark:bg-neutral-900 focus:border-[#c2410c] outline-none transition-all appearance-none cursor-pointer font-bold text-lg"
+                value={formData.name}
+                onChange={(e) => setFormData({...formData, name: e.target.value})}
+              >
+                <option value="1st Semester">1st Semester</option>
+                <option value="2nd Semester">2nd Semester</option>
+                <option value="Special Term">Special Term</option>
+              </select>
+              <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-400" size={20} />
+            </div>
+          </div>
+
+          {/* Custom Year Picker */}
+          <div className="space-y-2 relative">
+            <label className="text-[11px] font-black uppercase text-neutral-400 tracking-widest ml-1">Select Academic Year</label>
+            <button
+              type="button"
+              onClick={() => setIsYearPickerOpen(!isYearPickerOpen)}
+              className={`w-full p-4 rounded-2xl border-2 flex items-center justify-between transition-all font-bold text-lg ${
+                isYearPickerOpen ? "border-[#c2410c] bg-orange-50 dark:bg-orange-950/20" : "border-neutral-100 dark:border-neutral-900 bg-neutral-50 dark:bg-neutral-900"
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <Calendar size={20} className="text-[#c2410c]" />
+                <span>{formData.academicYear}</span>
+              </div>
+              <ChevronDown className={`transition-transform duration-300 ${isYearPickerOpen ? "rotate-180" : ""}`} size={20} />
+            </button>
+
+            {isYearPickerOpen && (
+              <div className="absolute top-full left-0 right-0 mt-2 p-4 bg-white dark:bg-neutral-900 border-2 border-amber-100 dark:border-neutral-800 rounded-2xl shadow-xl z-20 animate-in slide-in-from-top-2 duration-200">
+                <div className="grid grid-cols-2 gap-2">
+                  {yearOptions.map((year) => {
+                    const range = `${year}-${year + 1}`;
+                    const isSelected = formData.academicYear === range;
+                    return (
+                      <button
+                        key={year}
+                        type="button"
+                        onClick={() => {
+                          setFormData({...formData, academicYear: range});
+                          setIsYearPickerOpen(false);
+                        }}
+                        className={`p-3 rounded-xl font-bold text-sm flex items-center justify-between transition-all ${
+                          isSelected 
+                          ? "bg-[#c2410c] text-white" 
+                          : "hover:bg-amber-50 dark:hover:bg-neutral-800 text-neutral-600 dark:text-neutral-400"
+                        }`}
+                      >
+                        {range}
+                        {isSelected && <Check size={14} />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* MONTHLY ASSESSMENT TOGGLE */}
+          <div 
+            onClick={() => setFormData({...formData, hasMonthlies: !formData.hasMonthlies})}
+            className={`group flex items-center justify-between p-4 rounded-2xl border-2 cursor-pointer transition-all ${
+              formData.hasMonthlies 
+              ? "border-[#c2410c] bg-orange-50 dark:bg-orange-950/20" 
+              : "border-neutral-100 dark:border-neutral-900 bg-neutral-50 dark:bg-neutral-900 hover:border-amber-200"
+            }`}
+          >
+            <div className="flex flex-col">
+              <span className={`font-bold text-sm ${formData.hasMonthlies ? "text-[#c2410c]" : "text-neutral-600"}`}>
+                Do u have Monthlies?
+              </span>
+              <span className="text-[10px] text-neutral-400 font-medium uppercase tracking-wider">
+                Shiftings (Pre-Med Courses)
+              </span>
+            </div>
+            
+            <div className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all ${
+              formData.hasMonthlies 
+              ? "bg-[#c2410c] border-[#c2410c] text-white" 
+              : "border-neutral-300 bg-white"
+            }`}>
+              {formData.hasMonthlies && <Check size={16} strokeWidth={4} />}
+            </div>
+          </div>
+
+          <div className="space-y-2 pb-4">
+            <label className="text-[11px] font-black uppercase text-neutral-400 tracking-widest ml-1">
+              College / Department
+            </label>
+            <input 
+              required
+              type="text"
+              // Pattern allows letters (A-Z, a-z) and spaces only
+              pattern="^[A-Za-z\s]+$" 
+              title="Please enter a valid College name (letters only, no numbers)"
+              className="w-full p-4 rounded-2xl border-2 border-neutral-100 dark:border-neutral-900 bg-transparent focus:border-[#c2410c] outline-none transition-all font-bold invalid:border-red-500/50"
+              value={formData.college}
+              onChange={(e) => {
+                // Extra safety: Filter out numbers immediately as they type
+                const value = e.target.value.replace(/[0-9]/g, "");
+                setFormData({...formData, college: value});
+              }}
+              placeholder="e.g. CICS"
+            />
+          </div>
+
+          <div className="flex gap-3 pt-6 border-t-2 border-neutral-50 dark:border-neutral-900">
+            <button 
+              type="button" 
+              onClick={onClose}
+              className="flex-1 px-4 py-4 rounded-2xl font-bold text-neutral-500 hover:bg-neutral-50 dark:hover:bg-neutral-900 transition-all text-sm"
+            >
+              Cancel
+            </button>
+            <button 
+              type="submit"
+              disabled={isSubmitting}
+              className="flex-1 px-4 py-4 rounded-2xl font-bold bg-[#c2410c] text-white hover:bg-[#9a3412] disabled:opacity-50 transition-all shadow-lg shadow-orange-900/20 text-sm"
+            >
+              {isSubmitting ? "Processing..." : "Confirm Term"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
