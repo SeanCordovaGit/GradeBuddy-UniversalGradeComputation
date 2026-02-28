@@ -1,75 +1,103 @@
 generator client {
   provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  output   = "../node_modules/@prisma/client"
 }
 
 datasource db {
-  provider = "postgresql"
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Account {
+  id                 String  @id @default(cuid())
+  userId             String
+  type               String
+  provider           String
+  providerAccountId  String
+  refresh_token      String?  @db.Text
+  access_token       String?  @db.Text
+  expires_at         Int?
+  token_type         String?
+  scope              String?
+  id_token           String?  @db.Text
+  session_state      String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model User {
-  id        String     @id @default(uuid())
-  email     String     @unique
-  name      String?
-  semesters Semester[]
-  createdAt DateTime   @default(now())
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  accounts      Account[]
+  sessions      Session[]
+  semesters     Semester[]
+  createdAt     DateTime  @default(now())
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
 }
 
 model Semester {
-  id           String    @id @default(uuid())
-  name         String    // e.g., "1st Semester"
-  academicYear String    // e.g., "2025-2026"
-  college      String?   // e.g., "CICS"
-  gwa          Float     @default(0)
-
-  hasMonthlies Boolean   @default(false)
-  hasShiftings Boolean   @default(false) // NEW: Toggle for shiftings
+  id           String   @id @default(uuid())
+  name         String
+  academicYear String
+  college      String?
+  gwa          Float    @default(0)
+  hasMonthlies Boolean  @default(false)
+  hasShiftings Boolean  @default(false)
   
   userId       String?
-  user         User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
   
   subjects     Subject[]
-  createdAt    DateTime  @default(now())
+  createdAt    DateTime @default(now())
 }
 
 model GradingTemplate {
   id                String    @id @default(uuid())
-  name              String    // e.g., "EE2331 Base 60 System"
+  name              String
   passingRaw        Float     @default(60)
   passingTransmuted Float     @default(75)
-  
-  // We store your dynamic periods/components array here as JSON
   periodsData       Json      
-  
   subjects          Subject[]
   createdAt         DateTime  @default(now())
 }
 
 model Subject {
-  id          String           @id @default(uuid())
-  code        String           // e.g., "EE2331"
-  description String           // e.g., "Electrical Circuits"
-  lecUnits    Float            @default(3)
-  labUnits    Float            @default(0)
-  
-  // GRADES:
-  monthlies   Float?
-  prelims     Float?
-  finals      Float?
-  
-  firstShift  Float?           // NEW: 1st Shifting Grade
-  secondShift Float?           // NEW: 2nd Shifting Grade
-
-  finalRating Float?
-  
-  // We store the user's specific typed-in scores here
-  gradeData   Json?            
-  
-  semesterId  String
-  semester    Semester         @relation(fields: [semesterId], references: [id], onDelete: Cascade)
-  
-  templateId  String?
-  template    GradingTemplate? @relation(fields: [templateId], references: [id])
-
-  createdAt   DateTime         @default(now())
+  id           String           @id @default(uuid())
+  code         String
+  description  String
+  lecUnits     Float            @default(3)
+  labUnits     Float            @default(0)
+  monthlies    Float?
+  prelims      Float?
+  finals       Float?
+  firstShift   Float?           
+  secondShift  Float?           
+  finalRating  Float?
+  gradeData    Json?            
+  semesterId   String
+  semester     Semester         @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  templateId   String?
+  template     GradingTemplate? @relation(fields: [templateId], references: [id])
+  createdAt    DateTime         @default(now())
 }

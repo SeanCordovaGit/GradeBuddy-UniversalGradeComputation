@@ -1,14 +1,10 @@
-import { PrismaClient } from "../generated/prisma/client";
+import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { Pool } from "pg";
 
 const prismaClientSingleton = () => {
-  // Use the Pooler URL (DATABASE_URL) for your actual app connections
-  const connectionString = process.env.DATABASE_URL;
-  
-  const pool = new Pool({ connectionString });
-  const adapter = new PrismaPg(pool);
-  
+  const adapter = new PrismaPg({
+    connectionString: process.env.DATABASE_URL!,
+  });
   return new PrismaClient({ adapter });
 };
 

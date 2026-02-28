@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Pencil, Trash2, Trophy, Target } from "lucide-react";
 import AddSemesterModal from "@/components/AddSemesterModal";
 import DeleteConfirmModal from "@/components/DeleteConfirmModal";
+import EditSemesterModal from "@/components/EditSemesterModal";
 
 interface Semester {
   id: string;
@@ -12,16 +13,20 @@ interface Semester {
   academicYear: string;
   college: string | null;
   gwa: number;
+  hasMonthlies: boolean;
+  hasShiftings: boolean;
 }
 
 export default function DashboardPage() {
   const [semesters, setSemesters] = useState<Semester[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   
-  // Modal States
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [targetSemester, setTargetSemester] = useState<{id: string, name: string} | null>(null);
+  
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editingSemester, setEditingSemester] = useState<Semester | null>(null);
 
   const fetchSemesters = async () => {
     setIsLoading(true);
@@ -65,7 +70,7 @@ export default function DashboardPage() {
   useEffect(() => {
     const mainWrapper = document.getElementById("main-content-wrapper");
     if (!mainWrapper) return;
-    if (isModalOpen || isDeleteModalOpen) {
+    if (isModalOpen || isDeleteModalOpen || isEditModalOpen) {
       mainWrapper.style.filter = "blur(12px) brightness(0.7)";
       mainWrapper.style.pointerEvents = "none";
     } else {
@@ -76,15 +81,15 @@ export default function DashboardPage() {
       mainWrapper.style.filter = "none";
       mainWrapper.style.pointerEvents = "auto";
     };
-  }, [isModalOpen, isDeleteModalOpen]);
+  }, [isModalOpen, isDeleteModalOpen, isEditModalOpen]);
 
-  const handleEditSemester = (e: React.MouseEvent, semesterId: string) => {
+  const handleEditSemester = (e: React.MouseEvent, semester: Semester) => {
     e.preventDefault();
     e.stopPropagation();
-    alert(`Edit modal will open for semester: ${semesterId}`);
+    setEditingSemester(semester);
+    setIsEditModalOpen(true);
   };
 
-  // --- 🧮 GLOBAL GWA CALCULATOR ---
   const validSemesters = semesters.filter(sem => sem.gwa > 0);
   const globalGwa = validSemesters.length > 0 
     ? validSemesters.reduce((acc, sem) => acc + sem.gwa, 0) / validSemesters.length 
@@ -94,7 +99,6 @@ export default function DashboardPage() {
   return (
     <div className="max-w-6xl mx-auto p-6 space-y-6">
       
-      {/* 🌟 NEW: THE GLOBAL GWA BANNER */}
       <div className={`p-8 rounded-2xl border-2 shadow-xl flex flex-col md:flex-row items-center justify-between transition-all duration-500 ${
         globalGwa === 0 
           ? 'bg-white/95 dark:bg-neutral-950/95 border-amber-100 dark:border-neutral-800'
@@ -123,7 +127,6 @@ export default function DashboardPage() {
 
       <div className="bg-white/95 dark:bg-neutral-950/95 backdrop-blur-sm p-8 rounded-2xl border-2 border-amber-100 dark:border-neutral-800 shadow-2xl space-y-8 min-h-[60vh]">
         
-        {/* Header Section */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-2 border-amber-100 dark:border-neutral-800 pb-6">
           <div>
             <h1 className="text-4xl font-black tracking-tight">
@@ -143,7 +146,6 @@ export default function DashboardPage() {
           </button>
         </div>
 
-        {/* Loading / Empty States */}
         {isLoading ? (
           <div className="text-center py-10 font-bold text-amber-700 animate-pulse">
             Loading your database...
@@ -165,10 +167,9 @@ export default function DashboardPage() {
                 >
                   <div className="border-2 border-amber-100 dark:border-neutral-800 rounded-xl p-6 bg-neutral-50 dark:bg-neutral-900 text-card-foreground shadow-sm hover:shadow-xl hover:border-[#facc15] dark:hover:border-amber-600 transition-all duration-300 transform hover:-translate-y-1 h-full flex flex-col justify-between">
                     
-                    {/* Action Buttons */}
                     <div className="absolute top-4 right-4 flex gap-1 z-10">
                       <button
-                        onClick={(e) => handleEditSemester(e, semester.id)}
+                        onClick={(e) => handleEditSemester(e, semester)}
                         className="p-2 rounded-md text-amber-600/50 hover:text-[#c2410c] hover:bg-amber-100 dark:hover:bg-neutral-800 transition-colors"
                       >
                         <Pencil size={18} />
@@ -206,19 +207,30 @@ export default function DashboardPage() {
         )}
       </div>
 
-      {/* Modals */}
       <AddSemesterModal 
-          isOpen={isModalOpen} 
-          onClose={() => setIsModalOpen(false)} 
-          onSuccess={fetchSemesters} 
+        isOpen={isModalOpen} 
+        onClose={() => setIsModalOpen(false)} 
+        onSuccess={fetchSemesters} 
       />
 
       <DeleteConfirmModal 
-          isOpen={isDeleteModalOpen}
-          onClose={() => setIsDeleteModalOpen(false)}
-          onConfirm={handleConfirmDelete}
-          itemName={targetSemester?.name || ""}
+        isOpen={isDeleteModalOpen}
+        onClose={() => setIsDeleteModalOpen(false)}
+        onConfirm={handleConfirmDelete}
+        itemName={targetSemester?.name || ""}
       />
+
+      {editingSemester && (
+        <EditSemesterModal 
+          isOpen={isEditModalOpen}
+          onClose={() => {
+            setIsEditModalOpen(false);
+            setEditingSemester(null);
+          }}
+          onSuccess={fetchSemesters}
+          semester={editingSemester}
+        />
+      )}
     </div>
   );
 }

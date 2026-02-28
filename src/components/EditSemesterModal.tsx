@@ -7,7 +7,7 @@ interface Semester {
   id: string;
   name: string;
   academicYear: string;
-  college: string;
+  college: string | null;
   hasMonthlies: boolean;
   hasShiftings: boolean;
 }
@@ -24,23 +24,21 @@ export default function EditSemesterModal({ isOpen, onClose, semester, onSuccess
   const startYear = 2025;
   const yearOptions = Array.from({ length: 6 }, (_, i) => startYear + i);
 
-  // Pre-fill the form with the existing semester data
   const [formData, setFormData] = useState({
     name: semester.name,
     academicYear: semester.academicYear,
-    college: semester.college,
+    college: semester.college ?? "",
     hasMonthlies: semester.hasMonthlies,
-    hasShiftings: semester.hasShiftings || false, 
+    hasShiftings: semester.hasShiftings || false,
   });
   
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // If the semester prop changes, reset the form data
   useEffect(() => {
     setFormData({
       name: semester.name,
       academicYear: semester.academicYear,
-      college: semester.college,
+      college: semester.college ?? "",
       hasMonthlies: semester.hasMonthlies,
       hasShiftings: semester.hasShiftings || false,
     });
@@ -78,7 +76,6 @@ export default function EditSemesterModal({ isOpen, onClose, semester, onSuccess
         </h2>
         
         <form onSubmit={handleSubmit} className="space-y-5">
-          {/* Term Selection */}
           <div className="space-y-2">
             <label className="text-[11px] font-black uppercase text-neutral-400 tracking-widest ml-1">Academic Term</label>
             <div className="relative">
@@ -95,7 +92,6 @@ export default function EditSemesterModal({ isOpen, onClose, semester, onSuccess
             </div>
           </div>
 
-          {/* Year Picker */}
           <div className="space-y-2 relative">
             <label className="text-[11px] font-black uppercase text-neutral-400 tracking-widest ml-1">Academic Year</label>
             <button type="button" onClick={() => setIsYearPickerOpen(!isYearPickerOpen)} className={`w-full p-4 rounded-2xl border-2 flex items-center justify-between transition-all font-bold text-lg ${isYearPickerOpen ? "border-[#c2410c] bg-orange-50 dark:bg-orange-950/20" : "border-neutral-100 dark:border-neutral-900 bg-neutral-50 dark:bg-neutral-900"}`}>
@@ -126,9 +122,7 @@ export default function EditSemesterModal({ isOpen, onClose, semester, onSuccess
             <input required type="text" pattern="^[A-Za-z\s]+$" className="w-full p-4 rounded-2xl border-2 border-neutral-100 dark:border-neutral-900 bg-transparent focus:border-[#c2410c] outline-none transition-all font-bold" value={formData.college} onChange={(e) => setFormData({...formData, college: e.target.value.replace(/[0-9]/g, "")})} />
           </div>
 
-          {/* THE TOGGLES */}
           <div className="space-y-3 pb-2">
-            {/* Monthlies Toggle */}
             <div onClick={() => setFormData({...formData, hasMonthlies: !formData.hasMonthlies})} className={`group flex items-center justify-between p-4 rounded-2xl border-2 cursor-pointer transition-all ${formData.hasMonthlies ? "border-[#c2410c] bg-orange-50 dark:bg-orange-950/20" : "border-neutral-100 dark:border-neutral-900 bg-neutral-50 dark:bg-neutral-900"}`}>
               <div className="flex flex-col">
                 <span className={`font-bold text-sm ${formData.hasMonthlies ? "text-[#c2410c]" : "text-neutral-600"}`}>Monthlys</span>
@@ -139,7 +133,6 @@ export default function EditSemesterModal({ isOpen, onClose, semester, onSuccess
               </div>
             </div>
 
-            {/* Shiftings Toggle */}
             <div onClick={() => setFormData({...formData, hasShiftings: !formData.hasShiftings})} className={`group flex items-center justify-between p-4 rounded-2xl border-2 cursor-pointer transition-all ${formData.hasShiftings ? "border-[#facc15] bg-amber-50 dark:bg-amber-900/20" : "border-neutral-100 dark:border-neutral-900 bg-neutral-50 dark:bg-neutral-900"}`}>
               <div className="flex flex-col">
                 <span className={`font-bold text-sm ${formData.hasShiftings ? "text-amber-600 dark:text-amber-500" : "text-neutral-600"}`}>Shiftings</span>

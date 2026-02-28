@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
+import Providers from "@/components/Providers";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -18,26 +19,23 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body 
-        className={`${inter.className} min-h-screen transition-colors duration-500 ease-in-out
-          bg-[url('/bg-light.jpg')] dark:bg-[url('/bg-dark.jpg')] 
-          bg-cover bg-center bg-fixed bg-no-repeat`}
-      >
+      <body className={`${inter.className} min-h-screen relative`}>
+        {/* 🐯 Thomasian Background Layer: Decoupled from the content to prevent blurring */}
+        <div className="fixed inset-0 -z-10 bg-[url('/bg-light.jpg')] dark:bg-[url('/bg-dark.jpg')] bg-cover bg-center bg-fixed bg-no-repeat transition-all duration-500 ease-in-out" />
+        
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
           enableSystem
           disableTransitionOnChange={false}
         >
-          <ThemeToggle />
-          
-          {/* Added id and transition-all for the blur effect */}
-          <main 
-            id="main-content" 
-            className="relative z-10 min-h-screen transition-all duration-500 py-10"
-          >
-            {children}
-          </main>
+          <Providers>
+            <ThemeToggle />
+            {/* Content wrapper without the heavy z-index or relative positioning that traps modals */}
+            <main className="min-h-screen py-10">
+              {children}
+            </main>
+          </Providers>
         </ThemeProvider>
       </body>
     </html>
