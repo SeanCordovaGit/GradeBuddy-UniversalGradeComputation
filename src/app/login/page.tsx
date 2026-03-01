@@ -9,7 +9,6 @@ export default function LoginPage() {
   const { status } = useSession();
   const router = useRouter();
 
-  // 🐯 REDIRECT LOGIC: If the user is authenticated, kick them to dashboard
   useEffect(() => {
     if (status === "authenticated") {
       router.push("/dashboard");
@@ -17,8 +16,17 @@ export default function LoginPage() {
   }, [status, router]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6">
-      <div className="max-w-md w-full bg-white/90 dark:bg-neutral-900/90 backdrop-blur-xl p-10 rounded-[2.5rem] border-2 border-amber-100 dark:border-neutral-800 shadow-2xl space-y-10 animate-in fade-in zoom-in duration-500 text-center">
+    <div className="fixed inset-0 overflow-hidden flex items-center justify-center p-6 bg-transparent">
+      
+      {/* Animated Background Blobs */}
+      <div className="absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] rounded-full bg-amber-400/20 dark:bg-amber-600/10 blur-[100px] animate-pulse mix-blend-multiply dark:mix-blend-screen pointer-events-none" />
+      <div 
+        className="absolute bottom-[-10%] right-[-10%] w-[60vw] h-[60vw] rounded-full bg-[#c2410c]/20 dark:bg-[#c2410c]/10 blur-[120px] animate-pulse mix-blend-multiply dark:mix-blend-screen pointer-events-none" 
+        style={{ animationDelay: "2s" }} 
+      />
+
+      {/* Main Card */}
+      <div className="relative z-10 max-w-md w-full bg-white/70 dark:bg-neutral-900/70 backdrop-blur-2xl p-10 rounded-[2.5rem] border-2 border-amber-100/50 dark:border-neutral-800/50 shadow-2xl space-y-10 animate-in fade-in zoom-in duration-500 text-center">
         
         {/* Header Section */}
         <div className="flex flex-col items-center">
@@ -28,7 +36,7 @@ export default function LoginPage() {
           <h1 className="text-5xl font-black tracking-tight text-neutral-900 dark:text-white">
             Grade<span className="text-[#c2410c]">Buddy</span>
           </h1>
-          <p className="mt-3 text-neutral-500 dark:text-neutral-400 font-bold uppercase tracking-[0.2em] text-[10px] bg-neutral-100 dark:bg-neutral-800 px-4 py-1 rounded-full">
+          <p className="mt-3 text-neutral-500 dark:text-neutral-400 font-bold uppercase tracking-[0.2em] text-[10px] bg-neutral-100/80 dark:bg-neutral-800/50 px-4 py-1 rounded-full">
             Your Personal Grade Calculator
           </p>
         </div>
@@ -69,7 +77,7 @@ export default function LoginPage() {
         </div>
 
         {/* Footer Disclaimer */}
-        <div className="pt-6 border-t-2 border-dashed border-neutral-100 dark:border-neutral-800">
+        <div className="pt-6 border-t-2 border-dashed border-neutral-200 dark:border-neutral-800">
           <p className="text-[10px] text-neutral-400 dark:text-neutral-500 font-bold uppercase tracking-widest leading-loose">
             Not affiliated with the University of Santo Tomas. <br/> 
             <span className="text-[#c2410c]/80">Built for students, by a student.</span>

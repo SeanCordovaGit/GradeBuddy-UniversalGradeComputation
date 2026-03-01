@@ -2,11 +2,12 @@
 
 import { useState, useEffect, use } from "react";
 import Link from "next/link";
-import { Pencil, Trophy, Target } from "lucide-react";
+import { Pencil, Trophy, Target, Info } from "lucide-react";
 import AddSubjectModal from "@/components/AddSubjectModal";
 import EditSemesterModal from "@/components/EditSemesterModal";
 // Import our trusty transmutation engine!
 import { transmuteGrade } from "@/lib/gradeEngine"; 
+import HowToUseModal from "@/components/HowToUseModal";
 
 interface Subject {
   id: string;
@@ -43,6 +44,7 @@ export default function SemesterPage({ params }: { params: Promise<{ id: string 
   // Modal States
   const [isAddSubjectOpen, setIsAddSubjectOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false); 
+  const [isHowToOpen, setIsHowToOpen] = useState(false);
 
   const fetchSemesterData = async () => {
     try {
@@ -66,7 +68,7 @@ export default function SemesterPage({ params }: { params: Promise<{ id: string 
     const mainWrapper = document.getElementById("main-content-wrapper");
     if (!mainWrapper) return;
 
-    if (isAddSubjectOpen || isEditModalOpen) {
+    if (isAddSubjectOpen || isEditModalOpen || isHowToOpen) {
       mainWrapper.style.filter = "blur(12px) brightness(0.7)";
       mainWrapper.style.pointerEvents = "none";
     } else {
@@ -78,7 +80,7 @@ export default function SemesterPage({ params }: { params: Promise<{ id: string 
       mainWrapper.style.filter = "none";
       mainWrapper.style.pointerEvents = "auto";
     };
-  }, [isAddSubjectOpen, isEditModalOpen]);
+  }, [isAddSubjectOpen, isEditModalOpen, isHowToOpen]);
 
   if (isLoading && !semester) {
     return (
@@ -108,7 +110,6 @@ export default function SemesterPage({ params }: { params: Promise<{ id: string 
     const units = (sub.lecUnits || 0) + (sub.labUnits || 0);
     totalSemesterUnits += units;
 
-    // Only count subjects that have a finalRating calculated and saved
     if (sub.finalRating && sub.finalRating > 0) {
       const passingRaw = sub.gradeData?.passingRaw || 50;
       const transmuted = transmuteGrade(sub.finalRating, passingRaw);
@@ -124,9 +125,9 @@ export default function SemesterPage({ params }: { params: Promise<{ id: string 
   const isDeansList = liveGWA > 0 && liveGWA <= 1.75;
 
   return (
-    <div className="max-w-6xl mx-auto p-6">
+    <div className="max-w-6xl mx-auto p-4 sm:p-6">
       
-      <div className="bg-white/95 dark:bg-neutral-950/95 backdrop-blur-sm p-8 rounded-2xl border-2 border-amber-100 dark:border-neutral-800 shadow-2xl space-y-8 min-h-[80vh]">
+      <div className="bg-white/95 dark:bg-neutral-950/95 backdrop-blur-sm p-5 sm:p-8 rounded-2xl border-2 border-amber-100 dark:border-neutral-800 shadow-2xl space-y-6 sm:space-y-8 min-h-[80vh]">
         
         {/* Navigation & Header */}
         <div className="space-y-6">
@@ -138,111 +139,195 @@ export default function SemesterPage({ params }: { params: Promise<{ id: string 
 
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b-2 border-amber-100 dark:border-neutral-800 pb-6">
             <div className="space-y-1">
-              <h2 className="text-lg font-bold text-[#c2410c]">
-                Academic Year and Term: <span className="text-neutral-800 dark:text-neutral-200 font-normal">{semester.academicYear}, {semester.name}</span>
+              <h2 className="text-base sm:text-lg font-bold text-[#c2410c]">
+                A.Y. <span className="text-neutral-800 dark:text-neutral-200 font-normal">{semester.academicYear}, {semester.name}</span>
               </h2>
-              <h1 className="text-3xl font-black text-[#c2410c] uppercase tracking-tight">
-                {semester.college}
-              </h1>
-              <p className="text-sm font-bold text-neutral-500 uppercase tracking-widest">
+              
+              <div className="flex items-center gap-3 sm:gap-4">
+                <h1 className="text-3xl sm:text-4xl font-black text-[#c2410c] uppercase tracking-tight">
+                  {semester.college}
+                </h1>
+                <button 
+                  onClick={() => setIsHowToOpen(true)}
+                  className="p-2 rounded-full bg-amber-100 dark:bg-neutral-800 text-[#c2410c] hover:bg-amber-200 dark:hover:bg-neutral-700 transition-all shadow-sm"
+                  title="How to use this page"
+                >
+                  <Info size={18} className="sm:w-5 sm:h-5" />
+                </button>
+              </div>
+
+              <p className="text-xs sm:text-sm font-bold text-neutral-500 uppercase tracking-widest pt-1">
                 Total Load: {totalSemesterUnits} Units
               </p>
             </div>
             
             <button 
               onClick={() => setIsAddSubjectOpen(true)}
-              className="bg-[#c2410c] text-white px-5 py-3 rounded-xl font-bold hover:bg-[#9a3412] shadow-md shadow-orange-900/20 transition-all active:scale-95 text-sm"
+              className="w-full md:w-auto bg-[#c2410c] text-white px-5 py-3 rounded-xl font-bold hover:bg-[#9a3412] shadow-md shadow-orange-900/20 transition-all active:scale-95 text-sm mt-2 md:mt-0"
             >
               + Add Subject
             </button>
           </div>
         </div>
 
-        {/* The Portal-Style Table */}
-        <div className="border-2 border-[#facc15] bg-white dark:bg-neutral-900 overflow-hidden rounded-xl shadow-lg overflow-x-auto">
-          <table className="w-full text-left text-sm whitespace-nowrap">
-            <thead className="bg-[#fbbf24] text-amber-950 border-b-2 border-white dark:border-neutral-800">
-              <tr>
-                <th className="p-4 font-black border-r border-white/50 w-[15%]">Subject Name</th>
-                <th className="p-4 font-black border-r border-white/50 w-[40%] text-center">Description</th>
-                <th className="p-4 font-black border-r border-white/50 text-center">Units</th>
-                
-                {semester.hasMonthlies && (
-                  <th className="p-4 font-black border-r border-white/50 text-center bg-amber-300 dark:bg-amber-500">Monthlys</th>
-                )}
-                
-                {semester.hasShiftings ? (
-                  <>
-                    <th className="p-4 font-black border-r border-white/50 text-center">1st Shift</th>
-                    <th className="p-4 font-black border-r border-white/50 text-center">2nd Shift</th>
-                  </>
-                ) : (
-                  <th className="p-4 font-black border-r border-white/50 text-center">Prelims</th>
-                )}
-
-                <th className="p-4 font-black border-r border-white/50 text-center">Finals</th>
-                <th className="p-4 font-black text-center bg-amber-100 dark:bg-amber-900/50">Raw Final</th>
-              </tr>
-            </thead>
-            <tbody>
-              {semester.subjects.length === 0 ? (
+        <div className="border-2 border-[#facc15] bg-white dark:bg-neutral-900 overflow-hidden rounded-xl shadow-lg">
+          
+          {/* --- DESKTOP VIEW: Standard Table --- */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-left text-sm whitespace-nowrap">
+              <thead className="bg-[#fbbf24] text-amber-950 border-b-2 border-white dark:border-neutral-800">
                 <tr>
-                  <td colSpan={semester.hasMonthlies ? (semester.hasShiftings ? 8 : 7) : (semester.hasShiftings ? 7 : 6)} className="p-8 text-center text-neutral-500 font-medium">
-                    No subjects added yet. Click "+ Add Subject" to get started!
-                  </td>
+                  <th className="p-4 font-black border-r border-white/50 w-[15%]">Subject Name</th>
+                  <th className="p-4 font-black border-r border-white/50 w-[40%] text-center">Description</th>
+                  <th className="p-4 font-black border-r border-white/50 text-center">Units</th>
+                  
+                  {semester.hasMonthlies && (
+                    <th className="p-4 font-black border-r border-white/50 text-center bg-amber-300 dark:bg-amber-500">Monthlys</th>
+                  )}
+                  
+                  {semester.hasShiftings ? (
+                    <>
+                      <th className="p-4 font-black border-r border-white/50 text-center">1st Shift</th>
+                      <th className="p-4 font-black border-r border-white/50 text-center">2nd Shift</th>
+                    </>
+                  ) : (
+                    <th className="p-4 font-black border-r border-white/50 text-center">Prelims</th>
+                  )}
+
+                  <th className="p-4 font-black border-r border-white/50 text-center">Finals</th>
+                  <th className="p-4 font-black text-center bg-amber-100 dark:bg-amber-900/50">Raw Final</th>
                 </tr>
-              ) : (
-                semester.subjects.map((subject, index) => (
-                  <tr 
-                    key={subject.id} 
-                    className={`border-b dark:border-neutral-800 last:border-0 ${index % 2 === 0 ? 'bg-amber-50/30 dark:bg-amber-900/10' : 'bg-transparent'} hover:bg-amber-100/50 dark:hover:bg-neutral-800 transition-colors cursor-pointer group`}
-                  >
-                    <td className="p-4 font-black text-[#c2410c] dark:text-amber-500 group-hover:underline">
-                      <Link href={`/subject/${subject.id}`} className="block w-full">{subject.code}</Link>
+              </thead>
+              <tbody>
+                {semester.subjects.length === 0 ? (
+                  <tr>
+                    <td colSpan={semester.hasMonthlies ? (semester.hasShiftings ? 8 : 7) : (semester.hasShiftings ? 7 : 6)} className="p-8 text-center text-neutral-500 font-medium">
+                      No subjects added yet. Click "+ Add Subject" to get started!
                     </td>
-                    <td className="p-4 uppercase font-bold text-neutral-600 dark:text-neutral-300 text-xs text-center">{subject.description}</td>
-                    <td className="p-4 text-center font-bold text-neutral-500">{subject.lecUnits + subject.labUnits}</td>
-                    
+                  </tr>
+                ) : (
+                  semester.subjects.map((subject, index) => (
+                    <tr 
+                      key={subject.id} 
+                      className={`border-b dark:border-neutral-800 last:border-0 ${index % 2 === 0 ? 'bg-amber-50/30 dark:bg-amber-900/10' : 'bg-transparent'} hover:bg-amber-100/50 dark:hover:bg-neutral-800 transition-colors cursor-pointer group`}
+                    >
+                      <td className="p-4 font-black text-[#c2410c] dark:text-amber-500 group-hover:underline">
+                        <Link href={`/subject/${subject.id}`} className="block w-full">{subject.code}</Link>
+                      </td>
+                      <td className="p-4 uppercase font-bold text-neutral-600 dark:text-neutral-300 text-xs text-center">{subject.description}</td>
+                      <td className="p-4 text-center font-bold text-neutral-500">{subject.lecUnits + subject.labUnits}</td>
+                      
+                      {semester.hasMonthlies && (
+                        <td className="p-4 text-center font-black bg-amber-50/30 dark:bg-amber-950/20">{subject.monthlies ?? "--"}</td>
+                      )}
+                      
+                      {semester.hasShiftings ? (
+                        <>
+                          <td className="p-4 text-center font-bold">{subject.firstShift ? subject.firstShift.toFixed(2) : "--"}</td>
+                          <td className="p-4 text-center font-bold">{subject.secondShift ? subject.secondShift.toFixed(2) : "--"}</td>
+                        </>
+                      ) : (
+                        <td className="p-4 text-center font-bold">{subject.prelims ? subject.prelims.toFixed(2) : "--"}</td>
+                      )}
+
+                      <td className="p-4 text-center font-bold">{subject.finals ? subject.finals.toFixed(2) : "--"}</td>
+                      
+                      <td className="p-4 text-center font-black bg-amber-50/50 dark:bg-amber-900/30 text-[#c2410c] dark:text-amber-400">
+                        {subject.finalRating ? `${subject.finalRating.toFixed(2)}%` : "--"}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* --- MOBILE VIEW: Interactive Cards --- */}
+          <div className="block md:hidden divide-y-2 divide-amber-100 dark:divide-neutral-800">
+            {semester.subjects.length === 0 ? (
+              <div className="p-8 text-center text-neutral-500 font-medium text-sm">
+                No subjects added yet. Click "+ Add Subject" to get started!
+              </div>
+            ) : (
+              semester.subjects.map((subject) => (
+                <Link 
+                  href={`/subject/${subject.id}`} 
+                  key={subject.id}
+                  className="block p-5 bg-white dark:bg-neutral-900 hover:bg-amber-50 dark:hover:bg-neutral-800/80 transition-colors group"
+                >
+                  <div className="flex justify-between items-start mb-3">
+                    <div>
+                      <h3 className="font-black text-xl text-[#c2410c] dark:text-amber-500 group-hover:underline">
+                        {subject.code}
+                      </h3>
+                      <p className="text-[10px] uppercase font-bold text-neutral-500 tracking-wider mt-0.5 leading-tight pr-4">
+                        {subject.description}
+                      </p>
+                    </div>
+                    <div className="bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 font-black text-xs px-2 py-1 rounded-md shrink-0">
+                      {subject.lecUnits + subject.labUnits} Units
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 mt-4 bg-neutral-50 dark:bg-neutral-950 p-3 rounded-lg border border-neutral-100 dark:border-neutral-800">
                     {semester.hasMonthlies && (
-                      <td className="p-4 text-center font-black bg-amber-50/30 dark:bg-amber-950/20">{subject.monthlies ?? "--"}</td>
+                      <div className="flex justify-between items-center">
+                        <span className="text-[10px] font-bold text-neutral-400 uppercase">Monthly</span>
+                        <span className="text-xs font-black">{subject.monthlies ?? "--"}</span>
+                      </div>
                     )}
                     
                     {semester.hasShiftings ? (
                       <>
-                        <td className="p-4 text-center font-bold">{subject.firstShift ? subject.firstShift.toFixed(2) : "--"}</td>
-                        <td className="p-4 text-center font-bold">{subject.secondShift ? subject.secondShift.toFixed(2) : "--"}</td>
+                        <div className="flex justify-between items-center">
+                          <span className="text-[10px] font-bold text-neutral-400 uppercase">1st Shift</span>
+                          <span className="text-xs font-black">{subject.firstShift ? subject.firstShift.toFixed(2) : "--"}</span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span className="text-[10px] font-bold text-neutral-400 uppercase">2nd Shift</span>
+                          <span className="text-xs font-black">{subject.secondShift ? subject.secondShift.toFixed(2) : "--"}</span>
+                        </div>
                       </>
                     ) : (
-                      <td className="p-4 text-center font-bold">{subject.prelims ? subject.prelims.toFixed(2) : "--"}</td>
+                      <div className="flex justify-between items-center">
+                        <span className="text-[10px] font-bold text-neutral-400 uppercase">Prelims</span>
+                        <span className="text-xs font-black">{subject.prelims ? subject.prelims.toFixed(2) : "--"}</span>
+                      </div>
                     )}
 
-                    <td className="p-4 text-center font-bold">{subject.finals ? subject.finals.toFixed(2) : "--"}</td>
-                    
-                    <td className="p-4 text-center font-black bg-amber-50/50 dark:bg-amber-900/30 text-[#c2410c] dark:text-amber-400">
+                    <div className="flex justify-between items-center">
+                      <span className="text-[10px] font-bold text-neutral-400 uppercase">Finals</span>
+                      <span className="text-xs font-black">{subject.finals ? subject.finals.toFixed(2) : "--"}</span>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 pt-3 border-t border-neutral-100 dark:border-neutral-800 flex justify-between items-center px-1">
+                    <span className="text-[10px] font-black uppercase text-neutral-400 tracking-widest">Raw Final</span>
+                    <span className="text-xl font-black text-[#c2410c] dark:text-amber-400">
                       {subject.finalRating ? `${subject.finalRating.toFixed(2)}%` : "--"}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                    </span>
+                  </div>
+                </Link>
+              ))
+            )}
+          </div>
           
-          {/* THE NEW SMART FOOTER */}
-          <div className={`p-6 flex flex-col md:flex-row justify-between items-center transition-colors ${
-            liveGWA === 0 ? 'bg-neutral-100 dark:bg-neutral-900 text-neutral-500' :
+          {/* THE SMART FOOTER */}
+          <div className={`p-5 sm:p-6 flex flex-col md:flex-row justify-between items-center transition-colors text-center md:text-left gap-4 md:gap-0 ${
+            liveGWA === 0 ? 'bg-neutral-100 dark:bg-neutral-900/80 text-neutral-500' :
             isDeansList ? 'bg-green-100 dark:bg-green-950/40 text-green-900 dark:text-green-400' : 
             'bg-[#fbbf24] text-amber-950'
           }`}>
-            <div className="flex items-center gap-2 mb-2 md:mb-0">
-              {isDeansList ? <Trophy size={20} className="text-green-600 dark:text-green-400" /> : <Target size={20} />}
+            <div className="flex flex-col md:flex-row items-center gap-2">
+              {isDeansList ? <Trophy size={24} className="text-green-600 dark:text-green-400" /> : <Target size={24} />}
               <span className="font-bold uppercase tracking-widest text-xs">
                 {liveGWA === 0 ? "Enter grades to see GWA" : isDeansList ? "Congrats Dean's List Qualified!!" : "Current Standing"}
               </span>
             </div>
             
-            <div className="flex items-end gap-3">
-              <span className="font-bold uppercase tracking-wider text-xs pb-1 opacity-80">Semestral GWA:</span>
-              <span className="text-4xl font-black tracking-tighter">
+            <div className="flex flex-col md:flex-row items-center md:items-end gap-1 md:gap-3">
+              <span className="font-bold uppercase tracking-wider text-[10px] md:text-xs md:pb-1 opacity-80">Semestral GWA:</span>
+              <span className="text-5xl md:text-4xl font-black tracking-tighter">
                 {liveGWA > 0 ? liveGWA.toFixed(3) : "-.--"}
               </span>
             </div>
@@ -250,10 +335,10 @@ export default function SemesterPage({ params }: { params: Promise<{ id: string 
         </div>
 
         {/* Action Bar */}
-        <div className="flex justify-end gap-3 pt-4">
+        <div className="flex justify-end pt-2">
            <button 
              onClick={() => setIsEditModalOpen(true)}
-             className="flex items-center gap-2 px-4 py-2 rounded-md border-2 border-amber-200 dark:border-neutral-700 font-bold text-sm hover:bg-amber-50 dark:hover:bg-neutral-800 transition-colors text-amber-700 dark:text-amber-500"
+             className="flex items-center justify-center gap-2 px-4 py-2 rounded-xl border-2 border-amber-200 dark:border-neutral-700 font-bold text-sm hover:bg-amber-50 dark:hover:bg-neutral-800 transition-colors text-amber-700 dark:text-amber-500 active:scale-95"
            >
              <Pencil size={16} /> Edit Semester Details
            </button>
@@ -285,6 +370,11 @@ export default function SemesterPage({ params }: { params: Promise<{ id: string 
           }}
         />
       )}
+
+      <HowToUseModal 
+        isOpen={isHowToOpen}
+        onClose={() => setIsHowToOpen(false)}
+      />
     </div>
   );
 }
