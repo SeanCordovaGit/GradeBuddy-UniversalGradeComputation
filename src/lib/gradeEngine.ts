@@ -72,15 +72,17 @@ export function transmuteGrade(rawGrade: number, passingRaw: number = 50): { gwa
   }
 
   // Map to UST Scale
-  if (transmuted >= 95.5) return { gwa: "1.00", status: "EXCELLENT" };
-  if (transmuted >= 93.5) return { gwa: "1.25", status: "VERY GOOD" };
-  if (transmuted >= 91.5) return { gwa: "1.50", status: "VERY GOOD" };
-  if (transmuted >= 88.5) return { gwa: "1.75", status: "GOOD" };
-  if (transmuted >= 86.5) return { gwa: "2.00", status: "GOOD" };
-  if (transmuted >= 83.5) return { gwa: "2.25", status: "SATISFACTORY" };
-  if (transmuted >= 81.5) return { gwa: "2.50", status: "SATISFACTORY" };
-  if (transmuted >= 78.5) return { gwa: "2.75", status: "FAIR" };
-  if (transmuted >= 74.5) return { gwa: "3.00", status: "PASSED" };
+  // 1.00 = 96-100 | 1.25 = 94-95 | 1.50 = 92-93 | 1.75 = 89-91
+  // 2.00 = 87-88  | 2.25 = 84-86 | 2.50 = 82-83 | 2.75 = 79-81 | 3.00 = 75-78
+  if (transmuted >= 96) return { gwa: "1.00", status: "EXCELLENT" };
+  if (transmuted >= 94) return { gwa: "1.25", status: "VERY GOOD" };
+  if (transmuted >= 92) return { gwa: "1.50", status: "VERY GOOD" };
+  if (transmuted >= 89) return { gwa: "1.75", status: "GOOD" };
+  if (transmuted >= 87) return { gwa: "2.00", status: "GOOD" };
+  if (transmuted >= 84) return { gwa: "2.25", status: "GOOD" };
+  if (transmuted >= 82) return { gwa: "2.50", status: "FAIR" };
+  if (transmuted >= 79) return { gwa: "2.75", status: "FAIR" };
+  if (transmuted >= 75) return { gwa: "3.00", status: "PASSED" };
   
   return { gwa: "5.00", status: "FAILED" };
 }
@@ -91,15 +93,15 @@ export function getMinRequiredRawRating(targetGwa: string, passingRaw: number = 
   if (isNaN(gwa)) return 0;
   
   let targetTransmuted = 0;
-  if (gwa <= 1.00) targetTransmuted = 95.5; 
-  else if (gwa <= 1.25) targetTransmuted = 93.5; 
-  else if (gwa <= 1.50) targetTransmuted = 91.5; 
-  else if (gwa <= 1.75) targetTransmuted = 88.5; 
-  else if (gwa <= 2.00) targetTransmuted = 86.5; 
-  else if (gwa <= 2.25) targetTransmuted = 83.5; 
-  else if (gwa <= 2.50) targetTransmuted = 81.5; 
-  else if (gwa <= 2.75) targetTransmuted = 78.5; 
-  else if (gwa <= 3.00) targetTransmuted = 74.5; 
+  if (gwa <= 1.00) targetTransmuted = 96;
+  else if (gwa <= 1.25) targetTransmuted = 94;
+  else if (gwa <= 1.50) targetTransmuted = 92;
+  else if (gwa <= 1.75) targetTransmuted = 89;
+  else if (gwa <= 2.00) targetTransmuted = 87;
+  else if (gwa <= 2.25) targetTransmuted = 84;
+  else if (gwa <= 2.50) targetTransmuted = 82;
+  else if (gwa <= 2.75) targetTransmuted = 79;
+  else if (gwa <= 3.00) targetTransmuted = 75;
   else return 0;
 
   // Reverse Formula: Required Raw = [(T - 75) / 25] * (100 - Base) + Base
