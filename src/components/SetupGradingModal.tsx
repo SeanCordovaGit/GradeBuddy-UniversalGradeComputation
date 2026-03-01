@@ -17,7 +17,7 @@ export default function SetupGradingModal({ isOpen, onClose, currentData, onSave
     if (currentData) {
       const initialData = JSON.parse(JSON.stringify(currentData));
       if (!initialData.gradingMode) initialData.gradingMode = "PERIODIC"; 
-      if (!initialData.passingRaw) initialData.passingRaw = 50; 
+      if (!initialData.passingRaw) initialData.passingRaw = 65; 
       setFormData(initialData);
     }
   }, [currentData, isOpen]);
