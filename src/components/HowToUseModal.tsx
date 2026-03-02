@@ -94,7 +94,7 @@ export default function HowToUseModal({ isOpen, onClose }: HowToUseModalProps) {
             onClick={onClose}
             className="w-full px-4 py-4 rounded-2xl font-bold bg-[#c2410c] text-white hover:bg-[#9a3412] transition-all shadow-lg shadow-orange-900/20 text-sm active:scale-95"
           >
-           GOT IT 🐯
+           GOT IT 🐯  
           </button>
         </div>
       </div>

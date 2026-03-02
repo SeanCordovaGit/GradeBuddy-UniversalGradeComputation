@@ -108,27 +108,27 @@ export default function SetupGradingModal({ isOpen, onClose, currentData, onSave
     setFormData(updated);
   };
 
-  // --- REFINED VALIDATION LOGIC ---
-  const isPeriodWeightValid = formData.gradingMode === "CUMULATIVE" || (() => {
-    const sum = formData.periods.reduce((acc: number, p: any) => acc + p.weight, 0);
-    return Math.abs(sum - 1.0) < 0.01;
-  })();
+  // --- 🌟 FIXED: BULLETPROOF VALIDATION LOGIC ---
+  const periodSumPercentage = Math.round(formData.periods.reduce((acc: number, p: any) => acc + (Number(p.weight) || 0), 0) * 100);
+  
+  // Allows 99%, 100%, or 101% to securely handle splits like 33/33/33
+  const isPeriodWeightValid = formData.gradingMode === "CUMULATIVE" || Math.abs(periodSumPercentage - 100) <= 1;
 
   const areComponentWeightsValid = formData.periods.every((p: any) => {
     if (formData.gradingMode === "CUMULATIVE") return true; 
     if (p.components.length === 0) return true;
-    const compSum = p.components.reduce((acc: number, c: any) => acc + c.weight, 0);
-    return Math.abs(compSum - 1.0) < 0.01;
+    const compSumPercentage = Math.round(p.components.reduce((acc: number, c: any) => acc + (Number(c.weight) || 0), 0) * 100);
+    return Math.abs(compSumPercentage - 100) <= 1; // Allows 99, 100, 101
   });
 
-  const totalCumulativeWeight = formData.periods.reduce((total: number, p: any) => {
-    return total + p.components.reduce((sum: number, c: any) => sum + c.weight, 0);
-  }, 0);
+  const cumulativeSumPercentage = Math.round(formData.periods.reduce((total: number, p: any) => {
+    return total + p.components.reduce((sum: number, c: any) => sum + (Number(c.weight) || 0), 0);
+  }, 0) * 100);
   
   const isCumulativeValid = formData.gradingMode !== "CUMULATIVE" || (() => {
     const hasAnyComponents = formData.periods.some((p: any) => p.components.length > 0);
     if (!hasAnyComponents) return true; 
-    return Math.abs(totalCumulativeWeight - 1.0) < 0.01;
+    return Math.abs(cumulativeSumPercentage - 100) <= 1; // Allows 99, 100, 101
   })();
 
   const canSave = isPeriodWeightValid && areComponentWeightsValid && isCumulativeValid;
@@ -235,25 +235,25 @@ export default function SetupGradingModal({ isOpen, onClose, currentData, onSave
 
           </div>
 
-          {/* Validation Warnings */}
+          {/* 🌟 FIXED: Dynamic Warnings showing exact amounts */}
           {!isPeriodWeightValid && formData.gradingMode !== "CUMULATIVE" && (
             <div className="p-3 sm:p-4 rounded-lg sm:rounded-xl bg-red-50 dark:bg-red-950/30 border-2 border-red-200 dark:border-red-900 flex items-start sm:items-center gap-2 sm:gap-3 text-red-700 dark:text-red-400">
               <AlertCircle size={18} className="mt-0.5 sm:mt-0 shrink-0" />
-              <span className="text-xs sm:text-sm font-bold">Heads up: Your Term weights must add up to exactly 100%.</span>
+              <span className="text-xs sm:text-sm font-bold">Heads up: Your Term weights currently add up to {periodSumPercentage}%. They must equal 100%.</span>
             </div>
           )}
 
           {!isCumulativeValid && formData.gradingMode === "CUMULATIVE" && (
             <div className="p-3 sm:p-4 rounded-lg sm:rounded-xl bg-amber-50 dark:bg-amber-950/30 border-2 border-amber-200 dark:border-amber-900 flex items-start sm:items-center gap-2 sm:gap-3 text-amber-700 dark:text-amber-500">
               <AlertCircle size={18} className="mt-0.5 sm:mt-0 shrink-0" />
-              <span className="text-xs sm:text-sm font-bold">Cumulative Warning: Total weights add up to {Math.round(totalCumulativeWeight * 100)}%. They must equal 100%.</span>
+              <span className="text-xs sm:text-sm font-bold">Cumulative Warning: Your weights currently add up to {cumulativeSumPercentage}%. They must equal 100%.</span>
             </div>
           )}
 
           {/* The Periods Loop */}
           {formData.periods.map((period: any, pIndex: number) => {
-            const currentCompTotal = period.components.reduce((sum: number, c: any) => sum + c.weight, 0) * 100;
-            const isCompValid = formData.gradingMode === "CUMULATIVE" || Math.abs(currentCompTotal - 100) < 0.1 || period.components.length === 0;
+            const currentCompTotal = Math.round(period.components.reduce((sum: number, c: any) => sum + (Number(c.weight) || 0), 0) * 100);
+            const isCompValid = formData.gradingMode === "CUMULATIVE" || Math.abs(currentCompTotal - 100) <= 1 || period.components.length === 0;
 
             return (
               <div key={pIndex} className="border-2 border-neutral-200 dark:border-neutral-800 rounded-xl sm:rounded-2xl overflow-hidden bg-neutral-50/50 dark:bg-neutral-900/20">
@@ -270,7 +270,6 @@ export default function SetupGradingModal({ isOpen, onClose, currentData, onSave
                     className="font-black text-base sm:text-lg bg-transparent border-b-2 border-transparent focus:border-[#c2410c] outline-none uppercase text-neutral-800 dark:text-neutral-200 w-full sm:w-1/2"
                   />
                   
-                  {/* Only show Period Weights if NOT in Cumulative mode */}
                   {formData.gradingMode !== "CUMULATIVE" && (
                     <div className="flex items-center gap-2 shrink-0">
                       <span className="text-[10px] sm:text-xs font-black uppercase tracking-widest text-neutral-400 hidden sm:block">Term Weight %</span>
@@ -293,7 +292,7 @@ export default function SetupGradingModal({ isOpen, onClose, currentData, onSave
                     <div className="flex justify-between items-center mb-1 sm:mb-2">
                       <span className="text-[9px] sm:text-[10px] font-black text-neutral-400 uppercase tracking-widest">Components (Equal 100%)</span>
                       <span className={`text-[9px] sm:text-[10px] font-black uppercase tracking-widest ${isCompValid ? 'text-green-600 dark:text-green-500' : 'text-red-600 dark:text-red-500'}`}>
-                        Current: {Math.round(currentCompTotal)}%
+                        Current: {currentCompTotal}%
                       </span>
                     </div>
                   )}
