@@ -1024,6 +1024,7 @@ export const SemesterScalarFieldEnum = {
   gwa: 'gwa',
   hasMonthlies: 'hasMonthlies',
   hasShiftings: 'hasShiftings',
+  hasMidterms: 'hasMidterms',
   userId: 'userId',
   createdAt: 'createdAt'
 } as const
@@ -1051,6 +1052,7 @@ export const SubjectScalarFieldEnum = {
   labUnits: 'labUnits',
   monthlies: 'monthlies',
   prelims: 'prelims',
+  midterms: 'midterms',
   finals: 'finals',
   firstShift: 'firstShift',
   secondShift: 'secondShift',

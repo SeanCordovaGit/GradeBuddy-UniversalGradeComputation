@@ -3,16 +3,14 @@
 import { useState, useEffect, use } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Calculator, BookOpen, Settings, Save, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowLeft, Calculator, BookOpen, Settings, Save, RotateCcw, Trash2, FlaskConical } from "lucide-react";
 import SetupGradingModal from "@/components/SetupGradingModal";
 import DeleteConfirmModalSubject from "@/components/DeleteConfirmModalSubject";
-// 🌟 NEW: Import your two new modals
 import SaveGradebookModal from "@/components/SaveGradebookModal";
 import ClearInputModal from "@/components/ClearInputModal";
 import { 
   computeComponentPercentage, 
   computePeriodGrade, 
-  computeSubjectFinalRating,
   transmuteGrade,
   getMinRequiredRawRating
 } from "@/lib/gradeEngine";
@@ -32,6 +30,7 @@ interface Subject {
   labUnits: number;
   monthlies: number | null;
   prelims: number | null;
+  midterms: number | null; 
   firstShift: number | null;
   secondShift: number | null;
   finals: number | null;
@@ -47,12 +46,15 @@ export default function SubjectPage({ params }: { params: Promise<{ id: string }
   const [subjectData, setSubjectData] = useState<any>(null); 
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  
   const [isSetupModalOpen, setIsSetupModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  // 🌟 NEW: States for the new modals
   const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
   const [isClearModalOpen, setIsClearModalOpen] = useState(false);
   const [targetGwa, setTargetGwa] = useState("1.50"); 
+
+  // 🌟 NEW: State for switching between Lec and Lab Gradebooks
+  const [activeTab, setActiveTab] = useState<"LEC" | "LAB">("LEC");
 
   useEffect(() => {
     const fetchSubjectData = async () => {
@@ -75,7 +77,6 @@ export default function SubjectPage({ params }: { params: Promise<{ id: string }
     fetchSubjectData();
   }, [resolvedParams.id]);
 
-  // 🌟 UPDATED: Added new modals to the blur logic
   useEffect(() => {
     const mainWrapper = document.getElementById("main-content-wrapper");
     if (!mainWrapper) return;
@@ -98,7 +99,7 @@ export default function SubjectPage({ params }: { params: Promise<{ id: string }
     const isShiftings = subject?.semester.hasShiftings;
     const baseStructure = {
       gradingMode: "PERIODIC",
-      passingRaw: 50,
+      passingRaw: 65,
       periods: isShiftings 
         ? [
             { name: "1st Shift", weight: 0.33, components: [] },
@@ -108,51 +109,55 @@ export default function SubjectPage({ params }: { params: Promise<{ id: string }
         : [
             { name: "Prelims", weight: 0.5, components: [] },
             { name: "Finals", weight: 0.5, components: [] }
-          ]
+          ],
+      // Initialize Lab defaults
+      hasLab: false,
+      lecWeight: 0.6,
+      labWeight: 0.4,
+      labGradingMode: "CUMULATIVE",
+      labPeriods: [
+        { name: "Laboratory Term", weight: 1.0, components: [] }
+      ]
     };
     
     setSubjectData(baseStructure);
     setIsSetupModalOpen(true);
   };
 
+  const getTargetPeriodsKey = () => activeTab === "LEC" ? "periods" : "labPeriods";
+
   const handleItemChange = (pIndex: number, cIndex: number, itemIndex: number, field: string, value: string) => {
     const updated = { ...subjectData };
-    updated.periods[pIndex].components[cIndex].items[itemIndex][field] = value;
+    updated[getTargetPeriodsKey()][pIndex].components[cIndex].items[itemIndex][field] = value;
     setSubjectData(updated);
   };
 
   const handleAddItem = (pIndex: number, cIndex: number) => {
     const updated = { ...subjectData };
-    const comp = updated.periods[pIndex].components[cIndex];
-    comp.items.push({ id: `item-${Date.now()}`, name: `Task ${comp.items.length + 1}`, score: "", maxScore: "100" });
+    const comp = updated[getTargetPeriodsKey()][pIndex].components[cIndex];
+    comp.items.push({ id: `item-${Date.now()}`, name: `Task`, score: "", maxScore: "100" });
     setSubjectData(updated);
   };
 
   const handleRemoveItem = (pIndex: number, cIndex: number, itemIndex: number) => {
     const updated = { ...subjectData };
-    updated.periods[pIndex].components[cIndex].items.splice(itemIndex, 1);
+    updated[getTargetPeriodsKey()][pIndex].components[cIndex].items.splice(itemIndex, 1);
     setSubjectData(updated);
   };
 
-  // 🌟 UPDATED: Executes the clear logic after modal confirmation
   const executeClearGrades = () => {
     const updated = JSON.parse(JSON.stringify(subjectData)); 
-    updated.periods.forEach((period: any) => {
-      period.components.forEach((comp: any) => {
-        comp.items.forEach((item: any) => {
-          item.score = ""; 
-        });
-      });
-    });
+    updated.periods.forEach((p: any) => p.components.forEach((c: any) => c.items.forEach((i: any) => i.score = "")));
+    if (updated.hasLab) {
+      updated.labPeriods.forEach((p: any) => p.components.forEach((c: any) => c.items.forEach((i: any) => i.score = "")));
+    }
     setSubjectData(updated);
-    setIsClearModalOpen(false); // Close modal
+    setIsClearModalOpen(false); 
   };
 
   const handleConfirmDelete = async () => {
     try {
-      const response = await fetch(`/api/subjects/${resolvedParams.id}`, {
-        method: 'DELETE',
-      });
+      const response = await fetch(`/api/subjects/${resolvedParams.id}`, { method: 'DELETE' });
       if (response.ok) {
         router.push(`/semester/${subject?.semester.id}`);
       } else {
@@ -165,26 +170,32 @@ export default function SubjectPage({ params }: { params: Promise<{ id: string }
     }
   };
 
-  // 🌟 UPDATED: Tied to the Save Modal confirmation
   const executeSaveGrades = async () => {
     setIsSaving(true);
     try {
-      const isShiftings = subjectData?.gradingMode === "SHIFTINGS";
+      const mode = subjectData?.gradingMode || "PERIODIC";
 
-      const p1Grade = subjectData?.periods?.[0]?.components ? computePeriodGrade(subjectData.periods[0].components) : 0;
-      const p2Grade = subjectData?.periods?.[1]?.components ? computePeriodGrade(subjectData.periods[1].components) : 0;
+      let p1 = 0, p2 = 0, fG = 0;
       
-      const fGrade = subjectData?.periods?.[subjectData.periods.length - 1]?.components 
-        ? computePeriodGrade(subjectData.periods[subjectData.periods.length - 1].components) 
-        : 0;
+      if (mode === "PERIODIC") {
+        p1 = computePeriodGrade(subjectData.periods[0]?.components || []);
+        fG = computePeriodGrade(subjectData.periods[1]?.components || []);
+      } else if (mode === "TRIMESTRAL" || mode === "SHIFTINGS") {
+        p1 = computePeriodGrade(subjectData.periods[0]?.components || []);
+        p2 = computePeriodGrade(subjectData.periods[1]?.components || []);
+        fG = computePeriodGrade(subjectData.periods[2]?.components || []);
+      } else if (mode === "CUMULATIVE") {
+        fG = computePeriodGrade(subjectData.periods[0]?.components || []);
+      }
 
       const payload = {
         gradeData: subjectData,
-        prelims: isShiftings ? null : (p1Grade || 0),
-        firstShift: isShiftings ? (p1Grade || 0) : null,
-        secondShift: isShiftings ? (p2Grade || 0) : null,
-        finals: fGrade || 0,
-        finalRating: finalRating || 0,
+        prelims: (mode === "PERIODIC" || mode === "TRIMESTRAL") ? (p1 || 0) : null,
+        midterms: mode === "TRIMESTRAL" ? (p2 || 0) : null,
+        firstShift: mode === "SHIFTINGS" ? (p1 || 0) : null,
+        secondShift: mode === "SHIFTINGS" ? (p2 || 0) : null,
+        finals: fG || 0,
+        finalRating: finalCombinedRating || 0, // Ensure we save the fully blended rate
       };
 
       const response = await fetch(`/api/subjects/${resolvedParams.id}`, {
@@ -195,10 +206,10 @@ export default function SubjectPage({ params }: { params: Promise<{ id: string }
 
       if (!response.ok) {
         const errorText = await response.text(); 
-        throw new Error(errorText || `Server returned an empty HTTP ${response.status} error.`);
+        throw new Error(errorText || `Server error.`);
       }
 
-      setIsSaveModalOpen(false); // Close Modal on success
+      setIsSaveModalOpen(false);
     } catch (error: any) {
       console.error("Save failed:", error);
       alert(`Backend Error: ${error.message}`);
@@ -220,67 +231,111 @@ export default function SubjectPage({ params }: { params: Promise<{ id: string }
     );
   }
 
-  let prelimGrade = 0, finalsGrade = 0, finalRating = 0, transmuted = null;
+  // 🌟 NEW: The Unified Math Engine
+  let prelimGrade = 0, midtermGrade = 0, firstShiftGrade = 0, secondShiftGrade = 0, finalsGrade = 0;
+  let finalCombinedRating = 0;
+  let transmuted = null;
   let missingItems: any[] = [];
   let simulatorStatus = "possible";
   let requiredUniformPercentage = 0;
 
   if (subjectData && subjectData.periods.length > 0) {
-    prelimGrade = computePeriodGrade(subjectData.periods[0]?.components || []);
-    finalsGrade = computePeriodGrade(subjectData.periods[subjectData.periods.length - 1]?.components || []);
+    const mode = subjectData.gradingMode || "PERIODIC";
     
-    finalRating = computeSubjectFinalRating(subjectData);
-    transmuted = transmuteGrade(finalRating, subjectData.passingRaw);
+    if (mode === "PERIODIC") {
+      prelimGrade = computePeriodGrade(subjectData.periods[0]?.components || []);
+      finalsGrade = computePeriodGrade(subjectData.periods[1]?.components || []);
+    } else if (mode === "TRIMESTRAL") {
+      prelimGrade = computePeriodGrade(subjectData.periods[0]?.components || []);
+      midtermGrade = computePeriodGrade(subjectData.periods[1]?.components || []);
+      finalsGrade = computePeriodGrade(subjectData.periods[2]?.components || []);
+    } else if (mode === "SHIFTINGS") {
+      firstShiftGrade = computePeriodGrade(subjectData.periods[0]?.components || []);
+      secondShiftGrade = computePeriodGrade(subjectData.periods[1]?.components || []);
+      finalsGrade = computePeriodGrade(subjectData.periods[2]?.components || []);
+    } else if (mode === "CUMULATIVE") {
+      finalsGrade = computePeriodGrade(subjectData.periods[0]?.components || []);
+    }
     
-    const targetRawRating = getMinRequiredRawRating(targetGwa, subjectData.passingRaw);
-    let trueCurrentRating = 0;
-    let maxFuturePotential = 0;
+    // Internal generic calculator that works on any array of periods
+    const calcEngine = (periods: any[], eMode: string) => {
+      let trueCurrent = 0, maxFuture = 0, modeGrade = 0;
+      
+      if (eMode === "PERIODIC") modeGrade = (computePeriodGrade(periods[0]?.components) + computePeriodGrade(periods[1]?.components)) / 2;
+      else if (eMode === "TRIMESTRAL") modeGrade = computePeriodGrade(periods[0]?.components)*0.33 + computePeriodGrade(periods[1]?.components)*0.33 + computePeriodGrade(periods[2]?.components)*0.34;
+      else if (eMode === "SHIFTINGS") modeGrade = computePeriodGrade(periods[0]?.components)*0.33 + computePeriodGrade(periods[1]?.components)*0.33 + computePeriodGrade(periods[2]?.components)*0.34;
+      else if (eMode === "CUMULATIVE") modeGrade = computePeriodGrade(periods[0]?.components);
 
-    subjectData.periods.forEach((period: any) => {
-      period.components.forEach((comp: any) => {
-        let compTotalMax = 0, compEarned = 0, compFutureMax = 0;
+      periods.forEach((period: any) => {
+        period.components.forEach((comp: any) => {
+          let compEarned = 0, compFutureMax = 0, compTotalMax = 0;
+          comp.items.forEach((item: any) => {
+            const max = Number(item.maxScore) || 0;
+            compTotalMax += max;
+            if (item.score === "") {
+              compFutureMax += max;
+              // Tag the item so the Target list knows if it's Lec or Lab
+              missingItems.push({ id: item.id, name: item.name, max, comp: comp.name, type: eMode === subjectData.labGradingMode ? 'LAB' : 'LEC' });
+            } else {
+              compEarned += Number(item.score);
+            }
+          });
 
-        comp.items.forEach((item: any) => {
-          const max = Number(item.maxScore) || 0;
-          compTotalMax += max;
-
-          if (item.score === "") {
-            compFutureMax += max;
-            missingItems.push({ id: item.id, name: item.name, max: max, comp: comp.name });
-          } else {
-            compEarned += Number(item.score);
+          if (compTotalMax > 0) {
+            const earnedRatio = compEarned / compTotalMax;
+            const futureRatio = compFutureMax / compTotalMax;
+            const weightMultiplier = eMode === "CUMULATIVE" ? comp.weight : (comp.weight * period.weight);
+            trueCurrent += (earnedRatio * 100) * weightMultiplier;
+            maxFuture += (futureRatio * 100) * weightMultiplier;
           }
         });
-
-        if (compTotalMax > 0) {
-          const earnedRatio = compEarned / compTotalMax;
-          const futureRatio = compFutureMax / compTotalMax;
-          
-          const weightMultiplier = subjectData.gradingMode === "CUMULATIVE" 
-            ? comp.weight 
-            : (comp.weight * period.weight);
-
-          trueCurrentRating += (earnedRatio * 100) * weightMultiplier;
-          maxFuturePotential += (futureRatio * 100) * weightMultiplier;
-        }
       });
-    });
 
-    if (missingItems.length === 0) {
-      simulatorStatus = "completed";
-    } else if (maxFuturePotential === 0) {
-       simulatorStatus = "impossible";
+      return { modeGrade, trueCurrent, maxFuture };
+    };
+
+    const lecData = calcEngine(subjectData.periods, subjectData.gradingMode);
+    
+    // Combine Lecture and Lab if it exists
+    if (subjectData.hasLab) {
+      const labData = calcEngine(subjectData.labPeriods, subjectData.labGradingMode);
+      finalCombinedRating = (lecData.modeGrade * subjectData.lecWeight) + (labData.modeGrade * subjectData.labWeight);
+      
+      const totalTrueCurrent = (lecData.trueCurrent * subjectData.lecWeight) + (labData.trueCurrent * subjectData.labWeight);
+      const totalMaxFuture = (lecData.maxFuture * subjectData.lecWeight) + (labData.maxFuture * subjectData.labWeight);
+      
+      const targetRawRating = getMinRequiredRawRating(targetGwa, subjectData.passingRaw);
+      
+      if (missingItems.length === 0) simulatorStatus = "completed";
+      else if (totalMaxFuture === 0) simulatorStatus = "impossible";
+      else {
+        requiredUniformPercentage = (targetRawRating - totalTrueCurrent) / totalMaxFuture;
+        if (requiredUniformPercentage > 1) simulatorStatus = "impossible";
+        else if (requiredUniformPercentage <= 0) simulatorStatus = "secured";
+      }
     } else {
-      requiredUniformPercentage = (targetRawRating - trueCurrentRating) / maxFuturePotential;
-      if (requiredUniformPercentage > 1) simulatorStatus = "impossible";
-      else if (requiredUniformPercentage <= 0) simulatorStatus = "secured";
+      finalCombinedRating = lecData.modeGrade;
+      const targetRawRating = getMinRequiredRawRating(targetGwa, subjectData.passingRaw);
+      
+      if (missingItems.length === 0) simulatorStatus = "completed";
+      else if (lecData.maxFuture === 0) simulatorStatus = "impossible";
+      else {
+        requiredUniformPercentage = (targetRawRating - lecData.trueCurrent) / lecData.maxFuture;
+        if (requiredUniformPercentage > 1) simulatorStatus = "impossible";
+        else if (requiredUniformPercentage <= 0) simulatorStatus = "secured";
+      }
     }
+
+    transmuted = transmuteGrade(finalCombinedRating, subjectData.passingRaw);
   }
+
+  // Pointer variables so the UI knows which tab to draw
+  const renderPeriods = subjectData && (activeTab === "LEC" ? subjectData.periods : subjectData.labPeriods);
+  const currentMode = subjectData && (activeTab === "LEC" ? subjectData.gradingMode : subjectData.labGradingMode);
 
   return (
     <div className="max-w-6xl mx-auto p-4 sm:p-6 space-y-4 sm:space-y-6">
       
-      {/* Top Nav & DELETE Button */}
       <div className="flex flex-wrap gap-4 justify-between items-center">
         <Link href={`/semester/${subject.semester.id}`} className="inline-flex items-center gap-2 text-neutral-500 hover:text-[#c2410c] font-bold transition-colors text-sm sm:text-base">
           <ArrowLeft size={18} className="sm:w-5 sm:h-5" /> Back to {subject.semester.name}
@@ -293,7 +348,6 @@ export default function SubjectPage({ params }: { params: Promise<{ id: string }
         </button>
       </div>
 
-      {/* Header Card */}
       <div className="bg-white/95 dark:bg-neutral-950/95 backdrop-blur-sm p-5 sm:p-8 rounded-2xl border-2 border-amber-100 dark:border-neutral-800 shadow-xl flex flex-col lg:flex-row justify-between lg:items-center gap-6">
         <div className="flex justify-between items-start w-full lg:w-auto">
           <div>
@@ -304,7 +358,6 @@ export default function SubjectPage({ params }: { params: Promise<{ id: string }
               <span className="bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-500 px-3 py-1 rounded-lg text-xs sm:text-sm font-black">{subject.labUnits} Lab</span>
             </div>
           </div>
-          
           <button 
             onClick={() => setIsDeleteModalOpen(true)}
             className="sm:hidden p-2 text-red-500 bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-900/50 rounded-xl transition-all active:scale-95 shadow-sm mt-1"
@@ -314,33 +367,39 @@ export default function SubjectPage({ params }: { params: Promise<{ id: string }
           </button>
         </div>
 
-        {/* Grade Cards Carousel */}
         <div className="flex gap-3 overflow-x-auto pb-2 lg:pb-0 custom-scrollbar snap-x w-full lg:w-auto">
           {subject.semester.hasMonthlies && <GradeCard title="Monthlys" grade={subject.monthlies} />}
-          {subject.semester.hasShiftings ? (
+          
+          {subjectData?.gradingMode === "SHIFTINGS" ? (
             <>
-              <GradeCard title="1st Shift" grade={subjectData ? computePeriodGrade(subjectData.periods[0]?.components) : subject.firstShift} />
-              <GradeCard title="2nd Shift" grade={subjectData ? computePeriodGrade(subjectData.periods[1]?.components) : subject.secondShift} />
+              <GradeCard title="1st Shift" grade={firstShiftGrade > 0 ? parseFloat(firstShiftGrade.toFixed(2)) : subject.firstShift} />
+              <GradeCard title="2nd Shift" grade={secondShiftGrade > 0 ? parseFloat(secondShiftGrade.toFixed(2)) : subject.secondShift} />
             </>
+          ) : subjectData?.gradingMode === "TRIMESTRAL" ? (
+            <>
+              <GradeCard title="Prelims" grade={prelimGrade > 0 ? parseFloat(prelimGrade.toFixed(2)) : subject.prelims} />
+              <GradeCard title="Midterms" grade={midtermGrade > 0 ? parseFloat(midtermGrade.toFixed(2)) : subject.midterms} />
+            </>
+          ) : subjectData?.gradingMode === "CUMULATIVE" ? (
+             null
           ) : (
             <GradeCard title="Prelims" grade={prelimGrade > 0 ? parseFloat(prelimGrade.toFixed(2)) : subject.prelims} />
           )}
+
           <GradeCard title="Finals" grade={finalsGrade > 0 ? parseFloat(finalsGrade.toFixed(2)) : subject.finals} />
         </div>
       </div>
 
-      {/* Main Grid */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        {/* Left Panel: Grade Breakdown */}
         <div className="xl:col-span-2 bg-white/95 dark:bg-neutral-950/95 backdrop-blur-sm p-5 sm:p-8 rounded-2xl border-2 border-amber-100 dark:border-neutral-800 shadow-xl min-h-[400px]">
           <div className="flex items-center justify-between mb-6 border-b-2 border-neutral-100 dark:border-neutral-800 pb-4">
             <h2 className="text-xl sm:text-2xl font-black flex items-center gap-2">
               <Calculator size={24} className="text-[#c2410c] shrink-0" />
-              <span className="truncate">Grade Breakdown</span>
+              <span className="truncate">Gradebook</span>
             </h2>
             {subjectData && (
-              <button onClick={() => setIsSetupModalOpen(true)} className="text-neutral-400 hover:text-[#c2410c] transition-colors p-2 shrink-0" title="Edit Syllabus Weights">
-                <Settings size={20} />
+              <button onClick={() => setIsSetupModalOpen(true)} className="flex items-center gap-2 text-neutral-500 hover:text-[#c2410c] font-bold text-xs uppercase tracking-widest bg-neutral-100 dark:bg-neutral-900 px-3 py-2 rounded-lg">
+                <Settings size={14} /> Configure
               </button>
             )}
           </div>
@@ -361,12 +420,25 @@ export default function SubjectPage({ params }: { params: Promise<{ id: string }
             </div>
           ) : (
             <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-300">
-              {subjectData.periods.map((period: any, pIndex: number) => (
-                <div key={pIndex} className="border-2 border-amber-100 dark:border-neutral-800 rounded-xl bg-neutral-50/50 dark:bg-neutral-900/20 overflow-hidden shadow-sm">
-                  <div className="bg-[#fbbf24] text-amber-950 p-3 sm:p-4 flex justify-between items-center">
+              
+              {/* 🌟 NEW: The Toggle Tabs */}
+              {subjectData.hasLab && (
+                <div className="flex p-1 bg-neutral-100 dark:bg-neutral-900 rounded-xl mb-6 border-2 border-neutral-200 dark:border-neutral-800">
+                  <button onClick={() => setActiveTab("LEC")} className={`flex-1 py-3 flex items-center justify-center gap-2 font-black text-xs sm:text-sm uppercase tracking-widest rounded-lg transition-all ${activeTab === "LEC" ? "bg-white dark:bg-neutral-950 text-[#c2410c] shadow-sm" : "text-neutral-400 hover:text-neutral-600"}`}>
+                    <BookOpen size={16} /> Lecture ({Math.round(subjectData.lecWeight * 100)}%)
+                  </button>
+                  <button onClick={() => setActiveTab("LAB")} className={`flex-1 py-3 flex items-center justify-center gap-2 font-black text-xs sm:text-sm uppercase tracking-widest rounded-lg transition-all ${activeTab === "LAB" ? "bg-indigo-500 text-white shadow-sm" : "text-neutral-400 hover:text-neutral-600"}`}>
+                    <FlaskConical size={16} /> Lab ({Math.round(subjectData.labWeight * 100)}%)
+                  </button>
+                </div>
+              )}
+
+              {renderPeriods.map((period: any, pIndex: number) => (
+                <div key={pIndex} className={`border-2 rounded-xl sm:rounded-2xl overflow-hidden shadow-sm ${activeTab === 'LAB' ? 'bg-indigo-50/30 border-indigo-100 dark:bg-indigo-900/10 dark:border-indigo-900/30' : 'bg-neutral-50/50 border-amber-100 dark:bg-neutral-900/20 dark:border-neutral-800'}`}>
+                  <div className={`p-3 sm:p-4 flex justify-between items-center ${activeTab === 'LAB' ? 'bg-indigo-500 text-white' : 'bg-[#fbbf24] text-amber-950'}`}>
                     <h2 className="text-base sm:text-lg font-black uppercase truncate pr-2">{period.name}</h2>
-                    {subjectData.gradingMode === "PERIODIC" && (
-                      <span className="text-[10px] sm:text-xs font-black uppercase tracking-widest bg-white/50 px-2 py-1 rounded shrink-0">Weight: {period.weight * 100}%</span>
+                    {currentMode !== "CUMULATIVE" && (
+                      <span className="text-[10px] sm:text-xs font-black uppercase tracking-widest bg-white/20 px-2 py-1 rounded shrink-0">Weight: {Math.round(period.weight * 100)}%</span>
                     )}
                   </div>
                   
@@ -378,8 +450,8 @@ export default function SubjectPage({ params }: { params: Promise<{ id: string }
                       <div key={cIndex} className="border-2 border-neutral-100 dark:border-neutral-800 rounded-lg p-3 sm:p-4 bg-white dark:bg-neutral-950">
                         <div className="flex justify-between items-center mb-4 border-b-2 dark:border-neutral-800 pb-2">
                           <div>
-                            <h3 className="font-black text-[#c2410c] uppercase text-sm sm:text-base">{comp.name}</h3>
-                            <span className="text-[10px] sm:text-xs font-bold text-neutral-400 uppercase tracking-widest">Weight: {comp.weight * 100}%</span>
+                            <h3 className={`font-black uppercase text-sm sm:text-base ${activeTab === 'LAB' ? 'text-indigo-500' : 'text-[#c2410c]'}`}>{comp.name}</h3>
+                            <span className="text-[10px] sm:text-xs font-bold text-neutral-400 uppercase tracking-widest">Weight: {Math.round(comp.weight * 100)}%</span>
                           </div>
                           <div className="text-right shrink-0">
                             <span className="text-[10px] font-black uppercase text-neutral-400 block tracking-widest">Standing</span>
@@ -399,53 +471,39 @@ export default function SubjectPage({ params }: { params: Promise<{ id: string }
 
                             return (
                               <div key={item.id} className="flex flex-col sm:flex-row gap-2 sm:gap-4 sm:items-center bg-neutral-50 dark:bg-neutral-900 sm:bg-transparent p-3 sm:p-0 rounded-lg sm:rounded-none border border-neutral-100 dark:border-neutral-800 sm:border-transparent">
-                                
                                 <div className="flex justify-between items-center w-full sm:w-1/3">
                                   <input 
-                                    type="text" 
-                                    value={item.name} 
-                                    onChange={(e) => handleItemChange(pIndex, cIndex, itemIndex, "name", e.target.value)} 
-                                    className="w-full px-2 py-1.5 text-sm font-bold bg-transparent border-b-2 border-transparent focus:border-amber-400 outline-none transition-all truncate" 
-                                    placeholder="Task Name"
+                                    type="text" value={item.name} onChange={(e) => handleItemChange(pIndex, cIndex, itemIndex, "name", e.target.value)} 
+                                    className="w-full px-2 py-1.5 text-sm font-bold bg-transparent border-b-2 border-transparent focus:border-amber-400 outline-none transition-all truncate" placeholder="Task Name"
                                   />
                                   <button onClick={() => handleRemoveItem(pIndex, cIndex, itemIndex)} className="sm:hidden text-red-400 hover:text-red-600 font-bold p-2 shrink-0">✕</button>
                                 </div>
-                                
                                 <div className="flex items-center gap-2 justify-between w-full sm:flex-1">
                                   <div className="flex items-center gap-2">
                                     <input 
-                                      type="number" 
-                                      value={item.score} 
-                                      onChange={(e) => handleItemChange(pIndex, cIndex, itemIndex, "score", e.target.value)} 
+                                      type="number" value={item.score} onChange={(e) => handleItemChange(pIndex, cIndex, itemIndex, "score", e.target.value)} 
                                       className={`w-14 sm:w-16 px-1 sm:px-2 py-1.5 border-2 rounded-md text-center font-black outline-none transition-colors text-sm sm:text-base ${
-                                        isPassing 
-                                          ? 'border-green-300 dark:border-green-800 text-green-700 dark:text-green-500 focus:border-green-500 bg-green-50 dark:bg-green-950/20' 
-                                          : isFailing 
-                                            ? 'border-red-300 dark:border-red-800 text-red-700 dark:text-red-500 focus:border-red-500 bg-red-50 dark:bg-red-950/20' 
-                                            : 'border-neutral-200 dark:border-neutral-800 text-neutral-800 dark:text-white focus:border-[#c2410c] bg-white dark:bg-neutral-950'
-                                      }`} 
-                                      placeholder="-" 
+                                        isPassing ? 'border-green-300 text-green-700 bg-green-50 dark:bg-green-950/20' : 
+                                        isFailing ? 'border-red-300 text-red-700 bg-red-50 dark:bg-red-950/20' : 
+                                        'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950'
+                                      }`} placeholder="-" 
                                     />
                                     <span className="font-black text-neutral-300">/</span>
                                     <input 
-                                      type="number" 
-                                      value={item.maxScore} 
-                                      onChange={(e) => handleItemChange(pIndex, cIndex, itemIndex, "maxScore", e.target.value)} 
-                                      className="w-14 sm:w-16 px-1 sm:px-2 py-1.5 border-2 border-neutral-100 dark:border-neutral-900 rounded-md text-center font-bold focus:border-[#c2410c] outline-none bg-neutral-100 dark:bg-neutral-900 text-sm sm:text-base" 
+                                      type="number" value={item.maxScore} onChange={(e) => handleItemChange(pIndex, cIndex, itemIndex, "maxScore", e.target.value)} 
+                                      className="w-14 sm:w-16 px-1 sm:px-2 py-1.5 border-2 border-neutral-100 dark:border-neutral-900 rounded-md text-center font-bold bg-neutral-100 dark:bg-neutral-900 text-sm sm:text-base outline-none" 
                                     />
-                                    
                                     <div className="w-5 flex items-center justify-center shrink-0">
                                       {isPassing && <span className="text-green-500 font-black text-sm">✓</span>}
                                       {isFailing && <span className="text-red-500 font-black text-sm">✕</span>}
                                     </div>
                                   </div>
-
                                   <button onClick={() => handleRemoveItem(pIndex, cIndex, itemIndex)} className="hidden sm:block text-red-400 hover:text-red-600 font-bold p-1 shrink-0">✕</button>
                                 </div>
                               </div>
                             );
                           })}
-                          <button onClick={() => handleAddItem(pIndex, cIndex)} className="text-[10px] sm:text-xs font-black uppercase tracking-widest text-[#c2410c] hover:text-[#9a3412] mt-2">+ Add Item</button>
+                          <button onClick={() => handleAddItem(pIndex, cIndex)} className={`text-[10px] sm:text-xs font-black uppercase tracking-widest mt-2 ${activeTab === 'LAB' ? 'text-indigo-500 hover:text-indigo-700' : 'text-[#c2410c] hover:text-[#9a3412]'}`}>+ Add Item</button>
                         </div>
                       </div>
                     ))}
@@ -453,19 +511,11 @@ export default function SubjectPage({ params }: { params: Promise<{ id: string }
                 </div>
               ))}
               
-              {/* 🌟 UPDATED: Triggers modals instead of executing instantly */}
               <div className="pt-4 space-y-3">
-                <button 
-                  onClick={() => setIsSaveModalOpen(true)}
-                  className="w-full flex items-center justify-center gap-2 bg-[#c2410c] text-white py-3 sm:py-4 rounded-xl font-black uppercase tracking-widest text-xs sm:text-sm hover:bg-[#9a3412] shadow-lg shadow-orange-900/20 transition-all active:scale-95"
-                >
+                <button onClick={() => setIsSaveModalOpen(true)} className="w-full flex items-center justify-center gap-2 bg-[#c2410c] text-white py-3 sm:py-4 rounded-xl font-black uppercase tracking-widest text-xs sm:text-sm hover:bg-[#9a3412] shadow-lg shadow-orange-900/20 transition-all active:scale-95">
                   <Save size={16} className="sm:w-5 sm:h-5" /> Save Gradebook
                 </button>
-                
-                <button 
-                  onClick={() => setIsClearModalOpen(true)}
-                  className="w-full flex items-center justify-center gap-2 bg-neutral-100 dark:bg-neutral-900 text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-300 py-3 rounded-xl font-bold uppercase tracking-widest text-[10px] sm:text-xs hover:bg-neutral-200 dark:hover:bg-neutral-800 transition-all active:scale-95"
-                >
+                <button onClick={() => setIsClearModalOpen(true)} className="w-full flex items-center justify-center gap-2 bg-neutral-100 dark:bg-neutral-900 text-neutral-500 py-3 rounded-xl font-bold uppercase tracking-widest text-[10px] sm:text-xs hover:bg-neutral-200 active:scale-95">
                   <RotateCcw size={14} /> Clear Inputted Grades
                 </button>
               </div>
@@ -480,8 +530,10 @@ export default function SubjectPage({ params }: { params: Promise<{ id: string }
           
           <div className="space-y-6">
             <div className="p-4 rounded-xl bg-neutral-50 dark:bg-neutral-900 border-2 border-neutral-100 dark:border-neutral-800 text-center">
-              <p className="text-[10px] sm:text-xs font-black text-neutral-400 uppercase tracking-widest mb-1">Final Rating</p>
-              <p className="text-3xl sm:text-4xl font-black text-neutral-800 dark:text-neutral-100">{finalRating > 0 ? finalRating.toFixed(2) : "--"}</p>
+              <p className="text-[10px] sm:text-xs font-black text-neutral-400 uppercase tracking-widest mb-1">
+                {subjectData?.hasLab ? "Combined Rating" : "Final Rating"}
+              </p>
+              <p className="text-3xl sm:text-4xl font-black text-neutral-800 dark:text-neutral-100">{finalCombinedRating > 0 ? finalCombinedRating.toFixed(2) : "--"}</p>
             </div>
             
             <div className={`p-4 rounded-xl border-2 text-center transition-all ${
@@ -520,33 +572,14 @@ export default function SubjectPage({ params }: { params: Promise<{ id: string }
                   <div className="flex justify-between items-center mb-4">
                     <label className="text-xs sm:text-sm font-bold text-muted-foreground">Target GWA:</label>
                     <input 
-                      type="number"
-                      step="0.25"
-                      placeholder="1.50"
-                      value={targetGwa}
-                      onChange={(e) => setTargetGwa(e.target.value)}
+                      type="number" step="0.25" placeholder="1.50" value={targetGwa} onChange={(e) => setTargetGwa(e.target.value)}
                       className="bg-white dark:bg-neutral-950 border dark:border-neutral-700 text-sm rounded-md px-3 py-1.5 font-black focus:ring-2 focus:ring-amber-500 dark:text-white w-20 sm:w-24 text-center transition-all"
                     />
                   </div>
 
-                  {simulatorStatus === "completed" && (
-                    <div className="text-xs sm:text-sm font-bold text-center text-muted-foreground bg-white dark:bg-neutral-950 p-3 rounded border dark:border-neutral-800">
-                      All grades entered! Your final GWA is calculated above.
-                    </div>
-                  )}
-
-                  {simulatorStatus === "secured" && (
-                    <div className="text-green-700 dark:text-green-400 font-black bg-green-100 dark:bg-green-950/30 p-3 rounded text-center text-xs sm:text-sm border border-green-300 dark:border-green-900 tracking-wide">
-                      TARGET SECURED!
-                    </div>
-                  )}
-
-                  {simulatorStatus === "impossible" && (
-                    <div className="text-red-700 dark:text-red-400 font-bold bg-red-100 dark:bg-red-950/30 p-3 rounded text-center text-xs sm:text-sm border border-red-300 dark:border-red-900">
-                      Mathematically Impossible. You'd need {(requiredUniformPercentage * 100).toFixed(1)}% on remaining tasks.
-                    </div>
-                  )}
-
+                  {simulatorStatus === "completed" && <div className="text-xs sm:text-sm font-bold text-center text-muted-foreground bg-white dark:bg-neutral-950 p-3 rounded border dark:border-neutral-800">All grades entered!</div>}
+                  {simulatorStatus === "secured" && <div className="text-green-700 dark:text-green-400 font-black bg-green-100 dark:bg-green-950/30 p-3 rounded text-center text-xs sm:text-sm border border-green-300">TARGET SECURED!</div>}
+                  {simulatorStatus === "impossible" && <div className="text-red-700 dark:text-red-400 font-bold bg-red-100 dark:bg-red-950/30 p-3 rounded text-center text-xs sm:text-sm border border-red-300">Mathematically Impossible.</div>}
                   {simulatorStatus === "possible" && (
                     <div>
                       <p className="text-[10px] sm:text-xs text-muted-foreground mb-3 text-center uppercase tracking-wider font-bold">
@@ -559,7 +592,16 @@ export default function SubjectPage({ params }: { params: Promise<{ id: string }
                           <div key={item.id} className="flex justify-between items-center bg-white dark:bg-neutral-950 p-2 sm:p-3 rounded border dark:border-neutral-800 text-sm shadow-sm">
                             <div className="flex flex-col min-w-0 pr-2">
                               <span className="font-bold dark:text-white truncate text-xs sm:text-sm">{item.name}</span>
-                              <span className="text-[9px] sm:text-[10px] text-muted-foreground font-bold uppercase truncate">{item.comp}</span>
+                              {/* 🌟 NEW: Tags the missing item as LEC or LAB */}
+                              {subjectData.hasLab && (
+                                <div className="flex items-center gap-1 mt-0.5">
+                                  <span className={`text-[8px] font-black uppercase px-1 rounded-sm ${item.type === 'LAB' ? 'bg-indigo-100 text-indigo-700' : 'bg-amber-100 text-amber-700'}`}>{item.type}</span>
+                                  <span className="text-[9px] sm:text-[10px] text-muted-foreground font-bold uppercase truncate">{item.comp}</span>
+                                </div>
+                              )}
+                              {!subjectData.hasLab && (
+                                <span className="text-[9px] sm:text-[10px] text-muted-foreground font-bold uppercase truncate">{item.comp}</span>
+                              )}
                             </div>
                             <div className="text-right shrink-0">
                               <span className="font-black text-[#c2410c] dark:text-amber-500 text-base sm:text-lg">
@@ -579,38 +621,10 @@ export default function SubjectPage({ params }: { params: Promise<{ id: string }
         </div>
       </div>
 
-      <SetupGradingModal 
-        isOpen={isSetupModalOpen}
-        onClose={() => setIsSetupModalOpen(false)}
-        currentData={subjectData}
-        onSave={(updatedStructure) => {
-          setSubjectData(updatedStructure);
-          setIsSetupModalOpen(false);
-        }}
-      />
-
-      {subject && (
-        <DeleteConfirmModalSubject 
-          isOpen={isDeleteModalOpen}
-          onClose={() => setIsDeleteModalOpen(false)}
-          onConfirm={handleConfirmDelete}
-          itemName={subject.code}
-        />
-      )}
-
-      {/* 🌟 NEW: The Modal Components rendered here */}
-      <SaveGradebookModal 
-        isOpen={isSaveModalOpen}
-        onClose={() => setIsSaveModalOpen(false)}
-        onConfirm={executeSaveGrades}
-        isSaving={isSaving}
-      />
-
-      <ClearInputModal 
-        isOpen={isClearModalOpen}
-        onClose={() => setIsClearModalOpen(false)}
-        onConfirm={executeClearGrades}
-      />
+      <SetupGradingModal isOpen={isSetupModalOpen} onClose={() => setIsSetupModalOpen(false)} currentData={subjectData} onSave={(updatedStructure) => { setSubjectData(updatedStructure); setIsSetupModalOpen(false); }} />
+      {subject && <DeleteConfirmModalSubject isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} onConfirm={handleConfirmDelete} itemName={subject.code} />}
+      <SaveGradebookModal isOpen={isSaveModalOpen} onClose={() => setIsSaveModalOpen(false)} onConfirm={executeSaveGrades} isSaving={isSaving} />
+      <ClearInputModal isOpen={isClearModalOpen} onClose={() => setIsClearModalOpen(false)} onConfirm={executeClearGrades} />
 
     </div>
   );

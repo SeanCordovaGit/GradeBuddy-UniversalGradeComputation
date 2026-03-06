@@ -10,6 +10,7 @@ interface Semester {
   college: string | null;
   hasMonthlies: boolean;
   hasShiftings: boolean;
+  hasMidterms?: boolean;
 }
 
 interface EditSemesterModalProps {
@@ -30,6 +31,7 @@ export default function EditSemesterModal({ isOpen, onClose, semester, onSuccess
     college: semester.college ?? "",
     hasMonthlies: semester.hasMonthlies,
     hasShiftings: semester.hasShiftings || false,
+    hasMidterms: semester.hasMidterms || false, 
   });
   
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -41,6 +43,7 @@ export default function EditSemesterModal({ isOpen, onClose, semester, onSuccess
       college: semester.college ?? "",
       hasMonthlies: semester.hasMonthlies,
       hasShiftings: semester.hasShiftings || false,
+      hasMidterms: semester.hasMidterms || false,
     });
   }, [semester]);
 
@@ -58,12 +61,27 @@ export default function EditSemesterModal({ isOpen, onClose, semester, onSuccess
       if (response.ok) {
         onSuccess();
         onClose();
+      } else {
+        console.error("Failed to update semester");
       }
     } catch (error) {
       console.error("Update failed:", error);
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  // 🌟 NEW: Helper functions to enforce mutually exclusive toggles
+  const handleToggleMonthlies = () => {
+    setFormData(prev => ({ ...prev, hasMonthlies: !prev.hasMonthlies, hasMidterms: false, hasShiftings: false }));
+  };
+
+  const handleToggleMidterms = () => {
+    setFormData(prev => ({ ...prev, hasMidterms: !prev.hasMidterms, hasMonthlies: false, hasShiftings: false }));
+  };
+
+  const handleToggleShiftings = () => {
+    setFormData(prev => ({ ...prev, hasShiftings: !prev.hasShiftings, hasMonthlies: false, hasMidterms: false }));
   };
 
   return (
@@ -123,17 +141,40 @@ export default function EditSemesterModal({ isOpen, onClose, semester, onSuccess
           </div>
 
           <div className="space-y-2 sm:space-y-3 pb-1 sm:pb-2">
-            <div onClick={() => setFormData({...formData, hasMonthlies: !formData.hasMonthlies})} className={`group flex items-center justify-between p-3 sm:p-4 rounded-xl sm:rounded-2xl border-2 cursor-pointer transition-all ${formData.hasMonthlies ? "border-[#c2410c] bg-orange-50 dark:bg-orange-950/20" : "border-neutral-100 dark:border-neutral-900 bg-neutral-50 dark:bg-neutral-900"}`}>
+            
+            {/* MONTHLY TOGGLE */}
+            <div 
+              onClick={handleToggleMonthlies}
+              className={`group flex items-center justify-between p-3 sm:p-4 rounded-xl sm:rounded-2xl border-2 cursor-pointer transition-all ${formData.hasMonthlies ? "border-[#c2410c] bg-orange-50 dark:bg-orange-950/20" : "border-neutral-100 dark:border-neutral-900 bg-neutral-50 dark:bg-neutral-900"}`}
+            >
               <div className="flex flex-col">
                 <span className={`font-bold text-xs sm:text-sm ${formData.hasMonthlies ? "text-[#c2410c]" : "text-neutral-600 dark:text-neutral-300"}`}>Monthlys</span>
-                <span className="text-[9px] sm:text-[10px] text-neutral-400 font-medium uppercase tracking-wider">Add's Monthly Grades</span>
+                <span className="text-[9px] sm:text-[10px] text-neutral-400 font-medium uppercase tracking-wider">Adds Monthly Grades</span>
               </div>
               <div className={`w-5 h-5 sm:w-6 sm:h-6 rounded-md sm:rounded-lg border-2 flex items-center justify-center transition-all ${formData.hasMonthlies ? "bg-[#c2410c] border-[#c2410c] text-white" : "border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900"}`}>
                 {formData.hasMonthlies && <Check size={14} strokeWidth={4} />}
               </div>
             </div>
 
-            <div onClick={() => setFormData({...formData, hasShiftings: !formData.hasShiftings})} className={`group flex items-center justify-between p-3 sm:p-4 rounded-xl sm:rounded-2xl border-2 cursor-pointer transition-all ${formData.hasShiftings ? "border-[#facc15] bg-amber-50 dark:bg-amber-900/20" : "border-neutral-100 dark:border-neutral-900 bg-neutral-50 dark:bg-neutral-900"}`}>
+            {/* TRISEM / MIDTERMS TOGGLE */}
+            <div 
+              onClick={handleToggleMidterms}
+              className={`group flex items-center justify-between p-3 sm:p-4 rounded-xl sm:rounded-2xl border-2 cursor-pointer transition-all ${formData.hasMidterms ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-900/20" : "border-neutral-100 dark:border-neutral-900 bg-neutral-50 dark:bg-neutral-900"}`}
+            >
+              <div className="flex flex-col">
+                <span className={`font-bold text-xs sm:text-sm ${formData.hasMidterms ? "text-indigo-600 dark:text-indigo-400" : "text-neutral-600 dark:text-neutral-300"}`}>Midterms</span>
+                <span className="text-[9px] sm:text-[10px] text-neutral-400 font-medium uppercase tracking-wider">Adds Midterms Column</span>
+              </div>
+              <div className={`w-5 h-5 sm:w-6 sm:h-6 rounded-md sm:rounded-lg border-2 flex items-center justify-center transition-all ${formData.hasMidterms ? "bg-indigo-500 border-indigo-500 text-white" : "border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900"}`}>
+                {formData.hasMidterms && <Check size={14} strokeWidth={4} />}
+              </div>
+            </div>
+
+            {/* SHIFTINGS TOGGLE */}
+            <div 
+              onClick={handleToggleShiftings}
+              className={`group flex items-center justify-between p-3 sm:p-4 rounded-xl sm:rounded-2xl border-2 cursor-pointer transition-all ${formData.hasShiftings ? "border-[#facc15] bg-amber-50 dark:bg-amber-900/20" : "border-neutral-100 dark:border-neutral-900 bg-neutral-50 dark:bg-neutral-900"}`}
+            >
               <div className="flex flex-col">
                 <span className={`font-bold text-xs sm:text-sm ${formData.hasShiftings ? "text-amber-600 dark:text-amber-500" : "text-neutral-600 dark:text-neutral-300"}`}>Shiftings</span>
                 <span className="text-[9px] sm:text-[10px] text-neutral-400 font-medium uppercase tracking-wider">Replaces Prelims</span>
@@ -142,6 +183,7 @@ export default function EditSemesterModal({ isOpen, onClose, semester, onSuccess
                 {formData.hasShiftings && <Check size={14} strokeWidth={4} />}
               </div>
             </div>
+
           </div>
 
           <div className="flex gap-3 pt-3 sm:pt-4 border-t-2 border-neutral-50 dark:border-neutral-900 mt-2 sm:mt-0">

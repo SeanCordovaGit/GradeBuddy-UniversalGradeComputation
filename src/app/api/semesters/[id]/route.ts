@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 
 
-// Add this above your DELETE function
+// GET: Fetch semester details and subjects
 export async function GET(
   req: Request,
   { params }: { params: Promise<{ id: string }  > }
@@ -37,7 +37,9 @@ export async function PATCH(
   try {
     const { id } = await params;
     const body = await req.json();
-    const { name, academicYear, college, hasMonthlies, hasShiftings } = body;
+    
+    // 🌟 FIXED: Added hasMidterms right here so the server knows it exists!
+    const { name, academicYear, college, hasMonthlies, hasShiftings, hasMidterms } = body;
 
     const updatedSemester = await prisma.semester.update({
       where: { id: id },
@@ -46,7 +48,8 @@ export async function PATCH(
         academicYear,
         college,
         hasMonthlies,
-        hasShiftings, // Save the new shifting toggle state
+        hasShiftings, 
+        hasMidterms, // Now it maps perfectly into the database
       },
     });
 
@@ -58,10 +61,7 @@ export async function PATCH(
 }
 
 
-
-
-
-
+// DELETE: Remove a semester
 export async function DELETE(
   req: Request,
   { params }: { params: Promise<{ id: string }> }

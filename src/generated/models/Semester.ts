@@ -42,6 +42,7 @@ export type SemesterMinAggregateOutputType = {
   gwa: number | null
   hasMonthlies: boolean | null
   hasShiftings: boolean | null
+  hasMidterms: boolean | null
   userId: string | null
   createdAt: Date | null
 }
@@ -54,6 +55,7 @@ export type SemesterMaxAggregateOutputType = {
   gwa: number | null
   hasMonthlies: boolean | null
   hasShiftings: boolean | null
+  hasMidterms: boolean | null
   userId: string | null
   createdAt: Date | null
 }
@@ -66,6 +68,7 @@ export type SemesterCountAggregateOutputType = {
   gwa: number
   hasMonthlies: number
   hasShiftings: number
+  hasMidterms: number
   userId: number
   createdAt: number
   _all: number
@@ -88,6 +91,7 @@ export type SemesterMinAggregateInputType = {
   gwa?: true
   hasMonthlies?: true
   hasShiftings?: true
+  hasMidterms?: true
   userId?: true
   createdAt?: true
 }
@@ -100,6 +104,7 @@ export type SemesterMaxAggregateInputType = {
   gwa?: true
   hasMonthlies?: true
   hasShiftings?: true
+  hasMidterms?: true
   userId?: true
   createdAt?: true
 }
@@ -112,6 +117,7 @@ export type SemesterCountAggregateInputType = {
   gwa?: true
   hasMonthlies?: true
   hasShiftings?: true
+  hasMidterms?: true
   userId?: true
   createdAt?: true
   _all?: true
@@ -211,6 +217,7 @@ export type SemesterGroupByOutputType = {
   gwa: number
   hasMonthlies: boolean
   hasShiftings: boolean
+  hasMidterms: boolean
   userId: string | null
   createdAt: Date
   _count: SemesterCountAggregateOutputType | null
@@ -246,6 +253,7 @@ export type SemesterWhereInput = {
   gwa?: Prisma.FloatFilter<"Semester"> | number
   hasMonthlies?: Prisma.BoolFilter<"Semester"> | boolean
   hasShiftings?: Prisma.BoolFilter<"Semester"> | boolean
+  hasMidterms?: Prisma.BoolFilter<"Semester"> | boolean
   userId?: Prisma.StringNullableFilter<"Semester"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Semester"> | Date | string
   user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
@@ -260,6 +268,7 @@ export type SemesterOrderByWithRelationInput = {
   gwa?: Prisma.SortOrder
   hasMonthlies?: Prisma.SortOrder
   hasShiftings?: Prisma.SortOrder
+  hasMidterms?: Prisma.SortOrder
   userId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
@@ -277,6 +286,7 @@ export type SemesterWhereUniqueInput = Prisma.AtLeast<{
   gwa?: Prisma.FloatFilter<"Semester"> | number
   hasMonthlies?: Prisma.BoolFilter<"Semester"> | boolean
   hasShiftings?: Prisma.BoolFilter<"Semester"> | boolean
+  hasMidterms?: Prisma.BoolFilter<"Semester"> | boolean
   userId?: Prisma.StringNullableFilter<"Semester"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Semester"> | Date | string
   user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
@@ -291,6 +301,7 @@ export type SemesterOrderByWithAggregationInput = {
   gwa?: Prisma.SortOrder
   hasMonthlies?: Prisma.SortOrder
   hasShiftings?: Prisma.SortOrder
+  hasMidterms?: Prisma.SortOrder
   userId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.SemesterCountOrderByAggregateInput
@@ -311,6 +322,7 @@ export type SemesterScalarWhereWithAggregatesInput = {
   gwa?: Prisma.FloatWithAggregatesFilter<"Semester"> | number
   hasMonthlies?: Prisma.BoolWithAggregatesFilter<"Semester"> | boolean
   hasShiftings?: Prisma.BoolWithAggregatesFilter<"Semester"> | boolean
+  hasMidterms?: Prisma.BoolWithAggregatesFilter<"Semester"> | boolean
   userId?: Prisma.StringNullableWithAggregatesFilter<"Semester"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Semester"> | Date | string
 }
@@ -323,6 +335,7 @@ export type SemesterCreateInput = {
   gwa?: number
   hasMonthlies?: boolean
   hasShiftings?: boolean
+  hasMidterms?: boolean
   createdAt?: Date | string
   user?: Prisma.UserCreateNestedOneWithoutSemestersInput
   subjects?: Prisma.SubjectCreateNestedManyWithoutSemesterInput
@@ -336,6 +349,7 @@ export type SemesterUncheckedCreateInput = {
   gwa?: number
   hasMonthlies?: boolean
   hasShiftings?: boolean
+  hasMidterms?: boolean
   userId?: string | null
   createdAt?: Date | string
   subjects?: Prisma.SubjectUncheckedCreateNestedManyWithoutSemesterInput
@@ -349,6 +363,7 @@ export type SemesterUpdateInput = {
   gwa?: Prisma.FloatFieldUpdateOperationsInput | number
   hasMonthlies?: Prisma.BoolFieldUpdateOperationsInput | boolean
   hasShiftings?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  hasMidterms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneWithoutSemestersNestedInput
   subjects?: Prisma.SubjectUpdateManyWithoutSemesterNestedInput
@@ -362,6 +377,7 @@ export type SemesterUncheckedUpdateInput = {
   gwa?: Prisma.FloatFieldUpdateOperationsInput | number
   hasMonthlies?: Prisma.BoolFieldUpdateOperationsInput | boolean
   hasShiftings?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  hasMidterms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   subjects?: Prisma.SubjectUncheckedUpdateManyWithoutSemesterNestedInput
@@ -375,6 +391,7 @@ export type SemesterCreateManyInput = {
   gwa?: number
   hasMonthlies?: boolean
   hasShiftings?: boolean
+  hasMidterms?: boolean
   userId?: string | null
   createdAt?: Date | string
 }
@@ -387,6 +404,7 @@ export type SemesterUpdateManyMutationInput = {
   gwa?: Prisma.FloatFieldUpdateOperationsInput | number
   hasMonthlies?: Prisma.BoolFieldUpdateOperationsInput | boolean
   hasShiftings?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  hasMidterms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -398,6 +416,7 @@ export type SemesterUncheckedUpdateManyInput = {
   gwa?: Prisma.FloatFieldUpdateOperationsInput | number
   hasMonthlies?: Prisma.BoolFieldUpdateOperationsInput | boolean
   hasShiftings?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  hasMidterms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -420,6 +439,7 @@ export type SemesterCountOrderByAggregateInput = {
   gwa?: Prisma.SortOrder
   hasMonthlies?: Prisma.SortOrder
   hasShiftings?: Prisma.SortOrder
+  hasMidterms?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -436,6 +456,7 @@ export type SemesterMaxOrderByAggregateInput = {
   gwa?: Prisma.SortOrder
   hasMonthlies?: Prisma.SortOrder
   hasShiftings?: Prisma.SortOrder
+  hasMidterms?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -448,6 +469,7 @@ export type SemesterMinOrderByAggregateInput = {
   gwa?: Prisma.SortOrder
   hasMonthlies?: Prisma.SortOrder
   hasShiftings?: Prisma.SortOrder
+  hasMidterms?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -537,6 +559,7 @@ export type SemesterCreateWithoutUserInput = {
   gwa?: number
   hasMonthlies?: boolean
   hasShiftings?: boolean
+  hasMidterms?: boolean
   createdAt?: Date | string
   subjects?: Prisma.SubjectCreateNestedManyWithoutSemesterInput
 }
@@ -549,6 +572,7 @@ export type SemesterUncheckedCreateWithoutUserInput = {
   gwa?: number
   hasMonthlies?: boolean
   hasShiftings?: boolean
+  hasMidterms?: boolean
   createdAt?: Date | string
   subjects?: Prisma.SubjectUncheckedCreateNestedManyWithoutSemesterInput
 }
@@ -590,6 +614,7 @@ export type SemesterScalarWhereInput = {
   gwa?: Prisma.FloatFilter<"Semester"> | number
   hasMonthlies?: Prisma.BoolFilter<"Semester"> | boolean
   hasShiftings?: Prisma.BoolFilter<"Semester"> | boolean
+  hasMidterms?: Prisma.BoolFilter<"Semester"> | boolean
   userId?: Prisma.StringNullableFilter<"Semester"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Semester"> | Date | string
 }
@@ -602,6 +627,7 @@ export type SemesterCreateWithoutSubjectsInput = {
   gwa?: number
   hasMonthlies?: boolean
   hasShiftings?: boolean
+  hasMidterms?: boolean
   createdAt?: Date | string
   user?: Prisma.UserCreateNestedOneWithoutSemestersInput
 }
@@ -614,6 +640,7 @@ export type SemesterUncheckedCreateWithoutSubjectsInput = {
   gwa?: number
   hasMonthlies?: boolean
   hasShiftings?: boolean
+  hasMidterms?: boolean
   userId?: string | null
   createdAt?: Date | string
 }
@@ -642,6 +669,7 @@ export type SemesterUpdateWithoutSubjectsInput = {
   gwa?: Prisma.FloatFieldUpdateOperationsInput | number
   hasMonthlies?: Prisma.BoolFieldUpdateOperationsInput | boolean
   hasShiftings?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  hasMidterms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneWithoutSemestersNestedInput
 }
@@ -654,6 +682,7 @@ export type SemesterUncheckedUpdateWithoutSubjectsInput = {
   gwa?: Prisma.FloatFieldUpdateOperationsInput | number
   hasMonthlies?: Prisma.BoolFieldUpdateOperationsInput | boolean
   hasShiftings?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  hasMidterms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -666,6 +695,7 @@ export type SemesterCreateManyUserInput = {
   gwa?: number
   hasMonthlies?: boolean
   hasShiftings?: boolean
+  hasMidterms?: boolean
   createdAt?: Date | string
 }
 
@@ -677,6 +707,7 @@ export type SemesterUpdateWithoutUserInput = {
   gwa?: Prisma.FloatFieldUpdateOperationsInput | number
   hasMonthlies?: Prisma.BoolFieldUpdateOperationsInput | boolean
   hasShiftings?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  hasMidterms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   subjects?: Prisma.SubjectUpdateManyWithoutSemesterNestedInput
 }
@@ -689,6 +720,7 @@ export type SemesterUncheckedUpdateWithoutUserInput = {
   gwa?: Prisma.FloatFieldUpdateOperationsInput | number
   hasMonthlies?: Prisma.BoolFieldUpdateOperationsInput | boolean
   hasShiftings?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  hasMidterms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   subjects?: Prisma.SubjectUncheckedUpdateManyWithoutSemesterNestedInput
 }
@@ -701,6 +733,7 @@ export type SemesterUncheckedUpdateManyWithoutUserInput = {
   gwa?: Prisma.FloatFieldUpdateOperationsInput | number
   hasMonthlies?: Prisma.BoolFieldUpdateOperationsInput | boolean
   hasShiftings?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  hasMidterms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -743,6 +776,7 @@ export type SemesterSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   gwa?: boolean
   hasMonthlies?: boolean
   hasShiftings?: boolean
+  hasMidterms?: boolean
   userId?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.Semester$userArgs<ExtArgs>
@@ -758,6 +792,7 @@ export type SemesterSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exte
   gwa?: boolean
   hasMonthlies?: boolean
   hasShiftings?: boolean
+  hasMidterms?: boolean
   userId?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.Semester$userArgs<ExtArgs>
@@ -771,6 +806,7 @@ export type SemesterSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exte
   gwa?: boolean
   hasMonthlies?: boolean
   hasShiftings?: boolean
+  hasMidterms?: boolean
   userId?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.Semester$userArgs<ExtArgs>
@@ -784,11 +820,12 @@ export type SemesterSelectScalar = {
   gwa?: boolean
   hasMonthlies?: boolean
   hasShiftings?: boolean
+  hasMidterms?: boolean
   userId?: boolean
   createdAt?: boolean
 }
 
-export type SemesterOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "academicYear" | "college" | "gwa" | "hasMonthlies" | "hasShiftings" | "userId" | "createdAt", ExtArgs["result"]["semester"]>
+export type SemesterOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "academicYear" | "college" | "gwa" | "hasMonthlies" | "hasShiftings" | "hasMidterms" | "userId" | "createdAt", ExtArgs["result"]["semester"]>
 export type SemesterInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.Semester$userArgs<ExtArgs>
   subjects?: boolean | Prisma.Semester$subjectsArgs<ExtArgs>
@@ -815,6 +852,7 @@ export type $SemesterPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
     gwa: number
     hasMonthlies: boolean
     hasShiftings: boolean
+    hasMidterms: boolean
     userId: string | null
     createdAt: Date
   }, ExtArgs["result"]["semester"]>
@@ -1249,6 +1287,7 @@ export interface SemesterFieldRefs {
   readonly gwa: Prisma.FieldRef<"Semester", 'Float'>
   readonly hasMonthlies: Prisma.FieldRef<"Semester", 'Boolean'>
   readonly hasShiftings: Prisma.FieldRef<"Semester", 'Boolean'>
+  readonly hasMidterms: Prisma.FieldRef<"Semester", 'Boolean'>
   readonly userId: Prisma.FieldRef<"Semester", 'String'>
   readonly createdAt: Prisma.FieldRef<"Semester", 'DateTime'>
 }

@@ -31,6 +31,7 @@ export type SubjectAvgAggregateOutputType = {
   labUnits: number | null
   monthlies: number | null
   prelims: number | null
+  midterms: number | null
   finals: number | null
   firstShift: number | null
   secondShift: number | null
@@ -42,6 +43,7 @@ export type SubjectSumAggregateOutputType = {
   labUnits: number | null
   monthlies: number | null
   prelims: number | null
+  midterms: number | null
   finals: number | null
   firstShift: number | null
   secondShift: number | null
@@ -56,6 +58,7 @@ export type SubjectMinAggregateOutputType = {
   labUnits: number | null
   monthlies: number | null
   prelims: number | null
+  midterms: number | null
   finals: number | null
   firstShift: number | null
   secondShift: number | null
@@ -73,6 +76,7 @@ export type SubjectMaxAggregateOutputType = {
   labUnits: number | null
   monthlies: number | null
   prelims: number | null
+  midterms: number | null
   finals: number | null
   firstShift: number | null
   secondShift: number | null
@@ -90,6 +94,7 @@ export type SubjectCountAggregateOutputType = {
   labUnits: number
   monthlies: number
   prelims: number
+  midterms: number
   finals: number
   firstShift: number
   secondShift: number
@@ -107,6 +112,7 @@ export type SubjectAvgAggregateInputType = {
   labUnits?: true
   monthlies?: true
   prelims?: true
+  midterms?: true
   finals?: true
   firstShift?: true
   secondShift?: true
@@ -118,6 +124,7 @@ export type SubjectSumAggregateInputType = {
   labUnits?: true
   monthlies?: true
   prelims?: true
+  midterms?: true
   finals?: true
   firstShift?: true
   secondShift?: true
@@ -132,6 +139,7 @@ export type SubjectMinAggregateInputType = {
   labUnits?: true
   monthlies?: true
   prelims?: true
+  midterms?: true
   finals?: true
   firstShift?: true
   secondShift?: true
@@ -149,6 +157,7 @@ export type SubjectMaxAggregateInputType = {
   labUnits?: true
   monthlies?: true
   prelims?: true
+  midterms?: true
   finals?: true
   firstShift?: true
   secondShift?: true
@@ -166,6 +175,7 @@ export type SubjectCountAggregateInputType = {
   labUnits?: true
   monthlies?: true
   prelims?: true
+  midterms?: true
   finals?: true
   firstShift?: true
   secondShift?: true
@@ -271,6 +281,7 @@ export type SubjectGroupByOutputType = {
   labUnits: number
   monthlies: number | null
   prelims: number | null
+  midterms: number | null
   finals: number | null
   firstShift: number | null
   secondShift: number | null
@@ -312,6 +323,7 @@ export type SubjectWhereInput = {
   labUnits?: Prisma.FloatFilter<"Subject"> | number
   monthlies?: Prisma.FloatNullableFilter<"Subject"> | number | null
   prelims?: Prisma.FloatNullableFilter<"Subject"> | number | null
+  midterms?: Prisma.FloatNullableFilter<"Subject"> | number | null
   finals?: Prisma.FloatNullableFilter<"Subject"> | number | null
   firstShift?: Prisma.FloatNullableFilter<"Subject"> | number | null
   secondShift?: Prisma.FloatNullableFilter<"Subject"> | number | null
@@ -332,6 +344,7 @@ export type SubjectOrderByWithRelationInput = {
   labUnits?: Prisma.SortOrder
   monthlies?: Prisma.SortOrderInput | Prisma.SortOrder
   prelims?: Prisma.SortOrderInput | Prisma.SortOrder
+  midterms?: Prisma.SortOrderInput | Prisma.SortOrder
   finals?: Prisma.SortOrderInput | Prisma.SortOrder
   firstShift?: Prisma.SortOrderInput | Prisma.SortOrder
   secondShift?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -355,6 +368,7 @@ export type SubjectWhereUniqueInput = Prisma.AtLeast<{
   labUnits?: Prisma.FloatFilter<"Subject"> | number
   monthlies?: Prisma.FloatNullableFilter<"Subject"> | number | null
   prelims?: Prisma.FloatNullableFilter<"Subject"> | number | null
+  midterms?: Prisma.FloatNullableFilter<"Subject"> | number | null
   finals?: Prisma.FloatNullableFilter<"Subject"> | number | null
   firstShift?: Prisma.FloatNullableFilter<"Subject"> | number | null
   secondShift?: Prisma.FloatNullableFilter<"Subject"> | number | null
@@ -375,6 +389,7 @@ export type SubjectOrderByWithAggregationInput = {
   labUnits?: Prisma.SortOrder
   monthlies?: Prisma.SortOrderInput | Prisma.SortOrder
   prelims?: Prisma.SortOrderInput | Prisma.SortOrder
+  midterms?: Prisma.SortOrderInput | Prisma.SortOrder
   finals?: Prisma.SortOrderInput | Prisma.SortOrder
   firstShift?: Prisma.SortOrderInput | Prisma.SortOrder
   secondShift?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -401,6 +416,7 @@ export type SubjectScalarWhereWithAggregatesInput = {
   labUnits?: Prisma.FloatWithAggregatesFilter<"Subject"> | number
   monthlies?: Prisma.FloatNullableWithAggregatesFilter<"Subject"> | number | null
   prelims?: Prisma.FloatNullableWithAggregatesFilter<"Subject"> | number | null
+  midterms?: Prisma.FloatNullableWithAggregatesFilter<"Subject"> | number | null
   finals?: Prisma.FloatNullableWithAggregatesFilter<"Subject"> | number | null
   firstShift?: Prisma.FloatNullableWithAggregatesFilter<"Subject"> | number | null
   secondShift?: Prisma.FloatNullableWithAggregatesFilter<"Subject"> | number | null
@@ -419,6 +435,7 @@ export type SubjectCreateInput = {
   labUnits?: number
   monthlies?: number | null
   prelims?: number | null
+  midterms?: number | null
   finals?: number | null
   firstShift?: number | null
   secondShift?: number | null
@@ -437,6 +454,7 @@ export type SubjectUncheckedCreateInput = {
   labUnits?: number
   monthlies?: number | null
   prelims?: number | null
+  midterms?: number | null
   finals?: number | null
   firstShift?: number | null
   secondShift?: number | null
@@ -455,6 +473,7 @@ export type SubjectUpdateInput = {
   labUnits?: Prisma.FloatFieldUpdateOperationsInput | number
   monthlies?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   prelims?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  midterms?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   finals?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   firstShift?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   secondShift?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -473,6 +492,7 @@ export type SubjectUncheckedUpdateInput = {
   labUnits?: Prisma.FloatFieldUpdateOperationsInput | number
   monthlies?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   prelims?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  midterms?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   finals?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   firstShift?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   secondShift?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -491,6 +511,7 @@ export type SubjectCreateManyInput = {
   labUnits?: number
   monthlies?: number | null
   prelims?: number | null
+  midterms?: number | null
   finals?: number | null
   firstShift?: number | null
   secondShift?: number | null
@@ -509,6 +530,7 @@ export type SubjectUpdateManyMutationInput = {
   labUnits?: Prisma.FloatFieldUpdateOperationsInput | number
   monthlies?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   prelims?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  midterms?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   finals?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   firstShift?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   secondShift?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -525,6 +547,7 @@ export type SubjectUncheckedUpdateManyInput = {
   labUnits?: Prisma.FloatFieldUpdateOperationsInput | number
   monthlies?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   prelims?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  midterms?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   finals?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   firstShift?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   secondShift?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -553,6 +576,7 @@ export type SubjectCountOrderByAggregateInput = {
   labUnits?: Prisma.SortOrder
   monthlies?: Prisma.SortOrder
   prelims?: Prisma.SortOrder
+  midterms?: Prisma.SortOrder
   finals?: Prisma.SortOrder
   firstShift?: Prisma.SortOrder
   secondShift?: Prisma.SortOrder
@@ -568,6 +592,7 @@ export type SubjectAvgOrderByAggregateInput = {
   labUnits?: Prisma.SortOrder
   monthlies?: Prisma.SortOrder
   prelims?: Prisma.SortOrder
+  midterms?: Prisma.SortOrder
   finals?: Prisma.SortOrder
   firstShift?: Prisma.SortOrder
   secondShift?: Prisma.SortOrder
@@ -582,6 +607,7 @@ export type SubjectMaxOrderByAggregateInput = {
   labUnits?: Prisma.SortOrder
   monthlies?: Prisma.SortOrder
   prelims?: Prisma.SortOrder
+  midterms?: Prisma.SortOrder
   finals?: Prisma.SortOrder
   firstShift?: Prisma.SortOrder
   secondShift?: Prisma.SortOrder
@@ -599,6 +625,7 @@ export type SubjectMinOrderByAggregateInput = {
   labUnits?: Prisma.SortOrder
   monthlies?: Prisma.SortOrder
   prelims?: Prisma.SortOrder
+  midterms?: Prisma.SortOrder
   finals?: Prisma.SortOrder
   firstShift?: Prisma.SortOrder
   secondShift?: Prisma.SortOrder
@@ -613,6 +640,7 @@ export type SubjectSumOrderByAggregateInput = {
   labUnits?: Prisma.SortOrder
   monthlies?: Prisma.SortOrder
   prelims?: Prisma.SortOrder
+  midterms?: Prisma.SortOrder
   finals?: Prisma.SortOrder
   firstShift?: Prisma.SortOrder
   secondShift?: Prisma.SortOrder
@@ -719,6 +747,7 @@ export type SubjectCreateWithoutSemesterInput = {
   labUnits?: number
   monthlies?: number | null
   prelims?: number | null
+  midterms?: number | null
   finals?: number | null
   firstShift?: number | null
   secondShift?: number | null
@@ -736,6 +765,7 @@ export type SubjectUncheckedCreateWithoutSemesterInput = {
   labUnits?: number
   monthlies?: number | null
   prelims?: number | null
+  midterms?: number | null
   finals?: number | null
   firstShift?: number | null
   secondShift?: number | null
@@ -782,6 +812,7 @@ export type SubjectScalarWhereInput = {
   labUnits?: Prisma.FloatFilter<"Subject"> | number
   monthlies?: Prisma.FloatNullableFilter<"Subject"> | number | null
   prelims?: Prisma.FloatNullableFilter<"Subject"> | number | null
+  midterms?: Prisma.FloatNullableFilter<"Subject"> | number | null
   finals?: Prisma.FloatNullableFilter<"Subject"> | number | null
   firstShift?: Prisma.FloatNullableFilter<"Subject"> | number | null
   secondShift?: Prisma.FloatNullableFilter<"Subject"> | number | null
@@ -800,6 +831,7 @@ export type SubjectCreateWithoutTemplateInput = {
   labUnits?: number
   monthlies?: number | null
   prelims?: number | null
+  midterms?: number | null
   finals?: number | null
   firstShift?: number | null
   secondShift?: number | null
@@ -817,6 +849,7 @@ export type SubjectUncheckedCreateWithoutTemplateInput = {
   labUnits?: number
   monthlies?: number | null
   prelims?: number | null
+  midterms?: number | null
   finals?: number | null
   firstShift?: number | null
   secondShift?: number | null
@@ -860,6 +893,7 @@ export type SubjectCreateManySemesterInput = {
   labUnits?: number
   monthlies?: number | null
   prelims?: number | null
+  midterms?: number | null
   finals?: number | null
   firstShift?: number | null
   secondShift?: number | null
@@ -877,6 +911,7 @@ export type SubjectUpdateWithoutSemesterInput = {
   labUnits?: Prisma.FloatFieldUpdateOperationsInput | number
   monthlies?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   prelims?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  midterms?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   finals?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   firstShift?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   secondShift?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -894,6 +929,7 @@ export type SubjectUncheckedUpdateWithoutSemesterInput = {
   labUnits?: Prisma.FloatFieldUpdateOperationsInput | number
   monthlies?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   prelims?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  midterms?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   finals?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   firstShift?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   secondShift?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -911,6 +947,7 @@ export type SubjectUncheckedUpdateManyWithoutSemesterInput = {
   labUnits?: Prisma.FloatFieldUpdateOperationsInput | number
   monthlies?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   prelims?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  midterms?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   finals?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   firstShift?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   secondShift?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -928,6 +965,7 @@ export type SubjectCreateManyTemplateInput = {
   labUnits?: number
   monthlies?: number | null
   prelims?: number | null
+  midterms?: number | null
   finals?: number | null
   firstShift?: number | null
   secondShift?: number | null
@@ -945,6 +983,7 @@ export type SubjectUpdateWithoutTemplateInput = {
   labUnits?: Prisma.FloatFieldUpdateOperationsInput | number
   monthlies?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   prelims?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  midterms?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   finals?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   firstShift?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   secondShift?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -962,6 +1001,7 @@ export type SubjectUncheckedUpdateWithoutTemplateInput = {
   labUnits?: Prisma.FloatFieldUpdateOperationsInput | number
   monthlies?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   prelims?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  midterms?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   finals?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   firstShift?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   secondShift?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -979,6 +1019,7 @@ export type SubjectUncheckedUpdateManyWithoutTemplateInput = {
   labUnits?: Prisma.FloatFieldUpdateOperationsInput | number
   monthlies?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   prelims?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  midterms?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   finals?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   firstShift?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   secondShift?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -998,6 +1039,7 @@ export type SubjectSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   labUnits?: boolean
   monthlies?: boolean
   prelims?: boolean
+  midterms?: boolean
   finals?: boolean
   firstShift?: boolean
   secondShift?: boolean
@@ -1018,6 +1060,7 @@ export type SubjectSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   labUnits?: boolean
   monthlies?: boolean
   prelims?: boolean
+  midterms?: boolean
   finals?: boolean
   firstShift?: boolean
   secondShift?: boolean
@@ -1038,6 +1081,7 @@ export type SubjectSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   labUnits?: boolean
   monthlies?: boolean
   prelims?: boolean
+  midterms?: boolean
   finals?: boolean
   firstShift?: boolean
   secondShift?: boolean
@@ -1058,6 +1102,7 @@ export type SubjectSelectScalar = {
   labUnits?: boolean
   monthlies?: boolean
   prelims?: boolean
+  midterms?: boolean
   finals?: boolean
   firstShift?: boolean
   secondShift?: boolean
@@ -1068,7 +1113,7 @@ export type SubjectSelectScalar = {
   createdAt?: boolean
 }
 
-export type SubjectOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "description" | "lecUnits" | "labUnits" | "monthlies" | "prelims" | "finals" | "firstShift" | "secondShift" | "finalRating" | "gradeData" | "semesterId" | "templateId" | "createdAt", ExtArgs["result"]["subject"]>
+export type SubjectOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "description" | "lecUnits" | "labUnits" | "monthlies" | "prelims" | "midterms" | "finals" | "firstShift" | "secondShift" | "finalRating" | "gradeData" | "semesterId" | "templateId" | "createdAt", ExtArgs["result"]["subject"]>
 export type SubjectInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   semester?: boolean | Prisma.SemesterDefaultArgs<ExtArgs>
   template?: boolean | Prisma.Subject$templateArgs<ExtArgs>
@@ -1096,6 +1141,7 @@ export type $SubjectPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     labUnits: number
     monthlies: number | null
     prelims: number | null
+    midterms: number | null
     finals: number | null
     firstShift: number | null
     secondShift: number | null
@@ -1536,6 +1582,7 @@ export interface SubjectFieldRefs {
   readonly labUnits: Prisma.FieldRef<"Subject", 'Float'>
   readonly monthlies: Prisma.FieldRef<"Subject", 'Float'>
   readonly prelims: Prisma.FieldRef<"Subject", 'Float'>
+  readonly midterms: Prisma.FieldRef<"Subject", 'Float'>
   readonly finals: Prisma.FieldRef<"Subject", 'Float'>
   readonly firstShift: Prisma.FieldRef<"Subject", 'Float'>
   readonly secondShift: Prisma.FieldRef<"Subject", 'Float'>

@@ -62,6 +62,7 @@ model Semester {
   gwa          Float    @default(0)
   hasMonthlies Boolean  @default(false)
   hasShiftings Boolean  @default(false)
+  hasMidterms  Boolean  @default(false)
   
   userId       String?
   user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
@@ -88,6 +89,7 @@ model Subject {
   labUnits     Float            @default(0)
   monthlies    Float?
   prelims      Float?
+  midterms     Float?
   finals       Float?
   firstShift   Float?           
   secondShift  Float?           
