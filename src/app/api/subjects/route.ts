@@ -11,7 +11,7 @@ export async function POST(request: Request) {
       labUnits, 
       monthlies, 
       prelims, 
-      finals, 
+      finalRating, // 🌟 CHANGED: Extracting the Transmuted Grade instead of Raw Finals
       semesterId 
     } = body;
 
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
         labUnits: parseFloat(labUnits) || 0,
         monthlies: monthlies ? parseFloat(monthlies) : null,
         prelims: prelims ? parseFloat(prelims) : null,
-        finals: finals ? parseFloat(finals) : null,
+        finalRating: finalRating ? parseFloat(finalRating) : null, // 🌟 SAVING: The 1.00 - 5.00 TG goes straight to the DB!
         semesterId,
       },
     });

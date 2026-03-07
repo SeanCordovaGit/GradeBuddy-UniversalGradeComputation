@@ -31,11 +31,24 @@ export async function GET() {
         const units = (sub.lecUnits || 0) + (sub.labUnits || 0);
 
         if (sub.finalRating && sub.finalRating > 0) {
-          const passingRaw = sub.gradeData?.passingRaw || 50;
-          const transmuted = transmuteGrade(sub.finalRating, passingRaw);
-          
-          if (transmuted && transmuted.gwa) {
-             totalWeightedGwa += parseFloat(transmuted.gwa) * units;
+          let tgValue = 0;
+
+          // 🌟 SMART MATH SYNC: If the rating is 1.0 to 5.0, treat it as a Transmuted Grade!
+          if (sub.finalRating <= 5.0 && sub.finalRating >= 1.0) {
+            tgValue = sub.finalRating;
+          } else {
+            // Otherwise, calculate the raw curve
+            const passingRaw = sub.gradeData?.passingRaw || 50;
+            const transmuted = transmuteGrade(sub.finalRating, passingRaw);
+            
+            if (transmuted && transmuted.gwa) {
+               tgValue = parseFloat(transmuted.gwa);
+            }
+          }
+
+          // 🌟 Apply the weighted math using the correct tgValue
+          if (tgValue > 0) {
+             totalWeightedGwa += tgValue * units;
              totalUnitsWithGrades += units;
           }
         }
@@ -70,7 +83,7 @@ export async function POST(request: Request) {
     const userId = (session.user as any).id;
     const body = await request.json();
     
-    // 🌟 UPDATED: Extract the 3 new toggles from the incoming request body
+    // 🌟 Extract the 3 toggles from the incoming request body
     const { name, academicYear, college, hasMonthlies, hasShiftings, hasMidterms } = body;
 
     const newSemester = await prisma.semester.create({
@@ -78,7 +91,7 @@ export async function POST(request: Request) {
         name,
         academicYear,
         college,
-        // 🌟 NEW: Save them to the database (fallback to false just in case)
+        // 🌟 Save them to the database (fallback to false just in case)
         hasMonthlies: hasMonthlies || false,
         hasShiftings: hasShiftings || false,
         hasMidterms: hasMidterms || false,

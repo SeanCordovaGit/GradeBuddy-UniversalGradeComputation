@@ -34,7 +34,7 @@ interface Semester {
   gwa: number;
   hasMonthlies: boolean;
   hasShiftings: boolean;
-  hasMidterms: boolean; // 🌟 NEW: Tells the page if Midterms is enabled globally
+  hasMidterms: boolean; 
   subjects: Subject[];
 }
 
@@ -101,8 +101,11 @@ export default function SemesterPage({ params }: { params: Promise<{ id: string 
     }
   };
 
+  // 🌟 SMART DISPLAY: If the number is 5.00 or lower, it assumes it's already a Transmuted Grade!
   const getDisplayGrade = (rating: number | null, passingRaw: number = 65) => {
     if (!rating || rating === 0) return "--";
+    if (rating <= 5.0 && rating >= 1.0) return rating.toFixed(2); 
+    
     const result = transmuteGrade(rating, passingRaw);
     return result ? result.gwa : "--";
   };
@@ -126,6 +129,7 @@ export default function SemesterPage({ params }: { params: Promise<{ id: string 
     );
   }
 
+  // 🌟 SMART GWA MATH: Respects manual 1.00 - 5.00 overrides
   let totalWeightedGwa = 0;
   let totalUnitsWithGrades = 0;
   let totalSemesterUnits = 0;
@@ -135,11 +139,20 @@ export default function SemesterPage({ params }: { params: Promise<{ id: string 
     totalSemesterUnits += units;
 
     if (sub.finalRating && sub.finalRating > 0) {
-      const passingRaw = sub.gradeData?.passingRaw || 65; 
-      const transmuted = transmuteGrade(sub.finalRating, passingRaw);
+      let tgValue = 0;
       
-      if (transmuted && transmuted.gwa) {
-        totalWeightedGwa += parseFloat(transmuted.gwa) * units;
+      if (sub.finalRating <= 5.0 && sub.finalRating >= 1.0) {
+        tgValue = sub.finalRating; // User typed a TG manually!
+      } else {
+        const passingRaw = sub.gradeData?.passingRaw || 65; 
+        const transmuted = transmuteGrade(sub.finalRating, passingRaw);
+        if (transmuted && transmuted.gwa) {
+          tgValue = parseFloat(transmuted.gwa);
+        }
+      }
+      
+      if (tgValue > 0) {
+        totalWeightedGwa += tgValue * units;
         totalUnitsWithGrades += units;
       }
     }
@@ -147,9 +160,7 @@ export default function SemesterPage({ params }: { params: Promise<{ id: string 
 
   const liveGWA = totalUnitsWithGrades > 0 ? (totalWeightedGwa / totalUnitsWithGrades) : 0;
   const isDeansList = liveGWA > 0 && liveGWA <= 1.75;
-
-  // 🌟 NEW: Calculate if Midterms should show up on the table header
-  const showMidtermsColumn = semester.hasMidterms || semester.subjects.some(s => s.gradeData?.gradingMode === "TRIMESTRAL");
+  const showMidtermsColumn = semester.hasMidterms;
 
   return (
     <div className="max-w-6xl mx-auto p-4 sm:p-6">
@@ -219,15 +230,14 @@ export default function SemesterPage({ params }: { params: Promise<{ id: string 
                   ) : (
                     <>
                       <th className="p-4 font-black border-r border-white/50 text-center">Prelims</th>
-                      {/* 🌟 NEW: Conditionally render Midterms header */}
                       {showMidtermsColumn && (
                         <th className="p-4 font-black border-r border-white/50 text-center bg-indigo-200 dark:bg-indigo-500/50">Midterms</th>
                       )}
                     </>
                   )}
 
-                  <th className="p-4 font-black border-r border-white/50 text-center">Finals</th>
-                  <th className="p-4 font-black text-center border-r border-white/50 bg-amber-100 dark:bg-amber-900/50">Final Grade</th>
+                  {/* 🌟 RENAMED: Changed "Final Grade" to "Finals" and removed Raw column */}
+                  <th className="p-4 font-black text-center border-r border-white/50 bg-amber-100 dark:bg-amber-900/50">Finals</th>
                   <th className="p-4 font-black text-center w-[10%]">Actions</th>
                 </tr>
               </thead>
@@ -262,14 +272,13 @@ export default function SemesterPage({ params }: { params: Promise<{ id: string 
                       ) : (
                         <>
                           <td className="p-4 text-center font-bold">{subject.prelims ? subject.prelims.toFixed(2) : "--"}</td>
-                          {/* 🌟 NEW: Conditionally render Midterms Data */}
                           {showMidtermsColumn && (
                             <td className="p-4 text-center font-bold">{subject.midterms ? subject.midterms.toFixed(2) : "--"}</td>
                           )}
                         </>
                       )}
 
-                      <td className="p-4 text-center font-bold">{subject.finals ? subject.finals.toFixed(2) : "--"}</td>
+                      {/* 🌟 REPLACED: Only showing the TG result now */}
                       <td className="p-4 text-center font-black bg-amber-50/50 dark:bg-amber-900/30 text-[#c2410c] dark:text-amber-400 text-lg">
                         {getDisplayGrade(subject.finalRating, subject.gradeData?.passingRaw)}
                       </td>
@@ -348,7 +357,6 @@ export default function SemesterPage({ params }: { params: Promise<{ id: string 
                             <span className="text-[10px] font-bold text-neutral-400 uppercase">Prelims</span>
                             <span className="text-xs font-black">{subject.prelims ? subject.prelims.toFixed(2) : "--"}</span>
                           </div>
-                          {/* 🌟 NEW: Mobile Midterms */}
                           {showMidtermsColumn && (
                             <div className="flex justify-between items-center">
                               <span className="text-[10px] font-bold text-indigo-400 uppercase">Midterms</span>
@@ -357,15 +365,11 @@ export default function SemesterPage({ params }: { params: Promise<{ id: string 
                           )}
                         </>
                       )}
-
-                      <div className="flex justify-between items-center">
-                        <span className="text-[10px] font-bold text-neutral-400 uppercase">Finals</span>
-                        <span className="text-xs font-black">{subject.finals ? subject.finals.toFixed(2) : "--"}</span>
-                      </div>
                     </div>
 
+                    {/* 🌟 RENAMED: Changed "Final Grade" to "Finals" */}
                     <div className="mt-4 pt-3 border-t border-neutral-100 dark:border-neutral-800 flex justify-between items-center px-1">
-                      <span className="text-[10px] font-black uppercase text-neutral-400 tracking-widest">Final Grade</span>
+                      <span className="text-[10px] font-black uppercase text-neutral-400 tracking-widest">Finals</span>
                       <span className="text-2xl font-black text-[#c2410c] dark:text-amber-400">
                         {getDisplayGrade(subject.finalRating, subject.gradeData?.passingRaw)}
                       </span>
@@ -433,24 +437,17 @@ export default function SemesterPage({ params }: { params: Promise<{ id: string 
         />
       )}
 
-      <HowToUseModal 
-        isOpen={isHowToOpen}
-        onClose={() => setIsHowToOpen(false)}
-      />
+      <HowToUseModal isOpen={isHowToOpen} onClose={() => setIsHowToOpen(false)} />
 
       <QuickEditSubjectModal 
         isOpen={!!subjectToEdit} 
         onClose={() => setSubjectToEdit(null)} 
         onSuccess={() => { setSubjectToEdit(null); fetchSemesterData(); }} 
         subject={subjectToEdit} 
+        semester={semester}
       />
 
-      <DeleteConfirmModalSubject 
-        isOpen={!!subjectToDelete} 
-        onClose={() => setSubjectToDelete(null)} 
-        onConfirm={handleConfirmDeleteSubject} 
-        itemName={subjectToDelete?.code || ""} 
-      />
+      <DeleteConfirmModalSubject isOpen={!!subjectToDelete} onClose={() => setSubjectToDelete(null)} onConfirm={handleConfirmDeleteSubject} itemName={subjectToDelete?.code || ""} />
 
     </div>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Calendar, ChevronDown, Check } from "lucide-react";
+import { Calendar, ChevronDown, Check, ChevronLeft, ChevronRight } from "lucide-react";
 
 interface AddSemesterModalProps {
   isOpen: boolean;
@@ -12,18 +12,26 @@ interface AddSemesterModalProps {
 export default function AddSemesterModal({ isOpen, onClose, onSuccess }: AddSemesterModalProps) {
   const [isYearPickerOpen, setIsYearPickerOpen] = useState(false);
   
-  const startYear = 2025;
-  const yearOptions = Array.from({ length: 6 }, (_, i) => startYear + i);
+  // 🌟 GRID LOGIC: baseYear tracks the decade view. 
+  // We'll set it to 2020 so your grid starts right where you want it.
+  const [baseYear, setBaseYear] = useState(2020);
+  const currentYear = new Date().getFullYear();
+
+  // Dynamically set the default to the current academic year string
+  const defaultYearString = `${currentYear}-${currentYear + 1}`;
 
   const [formData, setFormData] = useState({
     name: "1st Semester",
-    academicYear: "2025-2026",
+    academicYear: defaultYearString,
     college: "CICS",
     hasMonthlies: false, 
     hasShiftings: false, 
     hasMidterms: false,  
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Generate the 12 years for the current grid view (3x4)
+  const yearGrid = Array.from({ length: 12 }, (_, i) => baseYear + i);
 
   if (!isOpen) return null;
 
@@ -39,8 +47,14 @@ export default function AddSemesterModal({ isOpen, onClose, onSuccess }: AddSeme
       if (response.ok) {
         onSuccess();
         onClose();
-      } else {
-        console.error("Failed to create semester");
+        setFormData({
+          name: "1st Semester",
+          academicYear: defaultYearString,
+          college: "CICS",
+          hasMonthlies: false, 
+          hasShiftings: false, 
+          hasMidterms: false,  
+        });
       }
     } catch (error) {
       console.error("Submission failed:", error);
@@ -49,7 +63,6 @@ export default function AddSemesterModal({ isOpen, onClose, onSuccess }: AddSeme
     }
   };
 
-  // 🌟 NEW: Helper functions to enforce mutually exclusive toggles
   const handleToggleMonthlies = () => {
     setFormData(prev => ({ ...prev, hasMonthlies: !prev.hasMonthlies, hasMidterms: false, hasShiftings: false }));
   };
@@ -72,7 +85,7 @@ export default function AddSemesterModal({ isOpen, onClose, onSuccess }: AddSeme
         </h2>
         
         <form onSubmit={handleSubmit} className="space-y-5">
-          {/* Term Selection */}
+          {/* Academic Term Selection */}
           <div className="space-y-2">
             <label className="text-[11px] font-black uppercase text-neutral-400 tracking-widest ml-1">Academic Term</label>
             <div className="relative">
@@ -89,7 +102,7 @@ export default function AddSemesterModal({ isOpen, onClose, onSuccess }: AddSeme
             </div>
           </div>
 
-          {/* Custom Year Picker */}
+          {/* 🌟 OS-STYLE GRID YEAR PICKER */}
           <div className="space-y-2 relative">
             <label className="text-[11px] font-black uppercase text-neutral-400 tracking-widest ml-1">Select Academic Year</label>
             <button
@@ -107,11 +120,28 @@ export default function AddSemesterModal({ isOpen, onClose, onSuccess }: AddSeme
             </button>
 
             {isYearPickerOpen && (
-              <div className="absolute top-full left-0 right-0 mt-2 p-4 bg-white dark:bg-neutral-900 border-2 border-amber-100 dark:border-neutral-800 rounded-2xl shadow-xl z-20 animate-in slide-in-from-top-2 duration-200">
-                <div className="grid grid-cols-2 gap-2">
-                  {yearOptions.map((year) => {
+              <div className="absolute top-full left-0 right-0 mt-2 p-5 bg-white dark:bg-neutral-900 border-2 border-amber-100 dark:border-neutral-800 rounded-3xl shadow-2xl z-20 animate-in slide-in-from-top-2 duration-200">
+                {/* Grid Navigation Header */}
+                <div className="flex justify-between items-center mb-4 px-1">
+                  <span className="font-black text-neutral-500 dark:text-neutral-400 text-sm">
+                    {baseYear} - {baseYear + 11}
+                  </span>
+                  <div className="flex gap-2">
+                    <button type="button" onClick={() => setBaseYear(baseYear - 12)} className="p-1 hover:text-[#c2410c] transition-colors">
+                      <ChevronLeft size={20} />
+                    </button>
+                    <button type="button" onClick={() => setBaseYear(baseYear + 12)} className="p-1 hover:text-[#c2410c] transition-colors">
+                      <ChevronRight size={20} />
+                    </button>
+                  </div>
+                </div>
+
+                {/* 3x4 Grid */}
+                <div className="grid grid-cols-4 gap-3">
+                  {yearGrid.map((year) => {
                     const range = `${year}-${year + 1}`;
                     const isSelected = formData.academicYear === range;
+                    
                     return (
                       <button
                         key={year}
@@ -120,14 +150,13 @@ export default function AddSemesterModal({ isOpen, onClose, onSuccess }: AddSeme
                           setFormData({...formData, academicYear: range});
                           setIsYearPickerOpen(false);
                         }}
-                        className={`p-3 rounded-xl font-bold text-sm flex items-center justify-between transition-all ${
+                        className={`aspect-square flex items-center justify-center rounded-full text-sm font-bold transition-all ${
                           isSelected 
-                          ? "bg-[#c2410c] text-white" 
-                          : "hover:bg-amber-50 dark:hover:bg-neutral-800 text-neutral-600 dark:text-neutral-400"
+                          ? "bg-[#c2410c] text-white scale-110 shadow-lg shadow-orange-900/20" 
+                          : "hover:bg-amber-100 dark:hover:bg-neutral-800 text-neutral-600 dark:text-neutral-300"
                         }`}
                       >
-                        {range}
-                        {isSelected && <Check size={14} />}
+                        {year}
                       </button>
                     );
                   })}
@@ -137,101 +166,54 @@ export default function AddSemesterModal({ isOpen, onClose, onSuccess }: AddSeme
           </div>
 
           <div className="space-y-2">
-            <label className="text-[11px] font-black uppercase text-neutral-400 tracking-widest ml-1">
-              College / Department
-            </label>
+            <label className="text-[11px] font-black uppercase text-neutral-400 tracking-widest ml-1">College / Department</label>
             <input 
               required
               type="text"
               pattern="^[A-Za-z\s]+$" 
-              title="Please enter a valid College name (letters only, no numbers)"
-              className="w-full p-3 sm:p-4 rounded-2xl border-2 border-neutral-100 dark:border-neutral-900 bg-transparent focus:border-[#c2410c] outline-none transition-all font-bold text-base sm:text-lg invalid:border-red-500/50"
+              className="w-full p-3 sm:p-4 rounded-2xl border-2 border-neutral-100 dark:border-neutral-900 bg-transparent focus:border-[#c2410c] outline-none transition-all font-bold text-base sm:text-lg uppercase"
               value={formData.college}
-              onChange={(e) => {
-                const value = e.target.value.replace(/[0-9]/g, "");
-                setFormData({...formData, college: value});
-              }}
+              onChange={(e) => setFormData({...formData, college: e.target.value.replace(/[0-9]/g, "")})}
               placeholder="e.g. CICS"
             />
           </div>
 
           <div className="space-y-3 pt-2">
-            
-            {/* MONTHLY TOGGLE */}
-            <div 
-              onClick={handleToggleMonthlies}
-              className={`group flex items-center justify-between p-3 sm:p-4 rounded-2xl border-2 cursor-pointer transition-all ${
-                formData.hasMonthlies ? "border-[#c2410c] bg-orange-50 dark:bg-orange-950/20" : "border-neutral-100 dark:border-neutral-900 bg-neutral-50 dark:bg-neutral-900"
-              }`}
-            >
+            {/* Toggles */}
+            <div onClick={handleToggleMonthlies} className={`group flex items-center justify-between p-3 sm:p-4 rounded-2xl border-2 cursor-pointer transition-all ${formData.hasMonthlies ? "border-[#c2410c] bg-orange-50 dark:bg-orange-950/20" : "border-neutral-100 dark:border-neutral-900 bg-neutral-50 dark:bg-neutral-900"}`}>
               <div className="flex flex-col">
-                <span className={`font-bold text-sm ${formData.hasMonthlies ? "text-[#c2410c]" : "text-neutral-600 dark:text-neutral-400"}`}>
-                  Do u Have Monthlies?
-                </span>
+                <span className={`font-bold text-sm ${formData.hasMonthlies ? "text-[#c2410c]" : "text-neutral-600 dark:text-neutral-400"}`}>Do u Have Monthlies?</span>
                 <span className="text-[10px] text-neutral-400 font-medium uppercase tracking-wider">Adds Monthly Grades</span>
               </div>
-              <div className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all ${
-                formData.hasMonthlies ? "bg-[#c2410c] border-[#c2410c] text-white" : "border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900"
-              }`}>
+              <div className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all ${formData.hasMonthlies ? "bg-[#c2410c] border-[#c2410c] text-white" : "border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900"}`}>
                 {formData.hasMonthlies && <Check size={16} strokeWidth={4} />}
               </div>
             </div>
 
-            {/* TRISEM / MIDTERMS TOGGLE */}
-            <div 
-              onClick={handleToggleMidterms}
-              className={`group flex items-center justify-between p-3 sm:p-4 rounded-2xl border-2 cursor-pointer transition-all ${
-                formData.hasMidterms ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-900/20" : "border-neutral-100 dark:border-neutral-900 bg-neutral-50 dark:bg-neutral-900"
-              }`}
-            >
+            <div onClick={handleToggleMidterms} className={`group flex items-center justify-between p-3 sm:p-4 rounded-2xl border-2 cursor-pointer transition-all ${formData.hasMidterms ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-900/20" : "border-neutral-100 dark:border-neutral-900 bg-neutral-50 dark:bg-neutral-900"}`}>
               <div className="flex flex-col">
-                <span className={`font-bold text-sm ${formData.hasMidterms ? "text-indigo-600 dark:text-indigo-400" : "text-neutral-600 dark:text-neutral-400"}`}>
-                  Are u Trisem?
-                </span>
+                <span className={`font-bold text-sm ${formData.hasMidterms ? "text-indigo-600 dark:text-indigo-400" : "text-neutral-600 dark:text-neutral-400"}`}>Are u Trisem?</span>
                 <span className="text-[10px] text-neutral-400 font-medium uppercase tracking-wider">Adds Midterms Column</span>
               </div>
-              <div className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all ${
-                formData.hasMidterms ? "bg-indigo-500 border-indigo-500 text-white" : "border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900"
-              }`}>
+              <div className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all ${formData.hasMidterms ? "bg-indigo-500 border-indigo-500 text-white" : "border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900"}`}>
                 {formData.hasMidterms && <Check size={16} strokeWidth={4} />}
               </div>
             </div>
 
-            {/* SHIFTINGS TOGGLE */}
-            <div 
-              onClick={handleToggleShiftings}
-              className={`group flex items-center justify-between p-3 sm:p-4 rounded-2xl border-2 cursor-pointer transition-all ${
-                formData.hasShiftings ? "border-[#facc15] bg-amber-50 dark:bg-amber-900/20" : "border-neutral-100 dark:border-neutral-900 bg-neutral-50 dark:bg-neutral-900"
-              }`}
-            >
+            <div onClick={handleToggleShiftings} className={`group flex items-center justify-between p-3 sm:p-4 rounded-2xl border-2 cursor-pointer transition-all ${formData.hasShiftings ? "border-[#facc15] bg-amber-50 dark:bg-amber-900/20" : "border-neutral-100 dark:border-neutral-900 bg-neutral-50 dark:bg-neutral-900"}`}>
               <div className="flex flex-col">
-                <span className={`font-bold text-sm ${formData.hasShiftings ? "text-amber-600 dark:text-amber-500" : "text-neutral-600 dark:text-neutral-400"}`}>
-                  Do u Have Shiftings?
-                </span>
+                <span className={`font-bold text-sm ${formData.hasShiftings ? "text-amber-600 dark:text-amber-500" : "text-neutral-600 dark:text-neutral-400"}`}>Do u Have Shiftings?</span>
                 <span className="text-[10px] text-neutral-400 font-medium uppercase tracking-wider">Replaces Prelims (Pre-Med)</span>
               </div>
-              <div className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all ${
-                formData.hasShiftings ? "bg-[#facc15] border-[#facc15] text-amber-900" : "border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900"
-              }`}>
+              <div className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all ${formData.hasShiftings ? "bg-[#facc15] border-[#facc15] text-amber-900" : "border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900"}`}>
                 {formData.hasShiftings && <Check size={16} strokeWidth={4} />}
               </div>
             </div>
-
           </div>
 
           <div className="flex gap-3 pt-6 border-t-2 border-neutral-50 dark:border-neutral-900">
-            <button 
-              type="button" 
-              onClick={onClose}
-              className="flex-1 px-4 py-4 rounded-2xl font-bold text-neutral-500 hover:bg-neutral-50 dark:hover:bg-neutral-900 transition-all text-sm"
-            >
-              Cancel
-            </button>
-            <button 
-              type="submit"
-              disabled={isSubmitting}
-              className="flex-1 px-4 py-4 rounded-2xl font-bold bg-[#c2410c] text-white hover:bg-[#9a3412] disabled:opacity-50 transition-all shadow-lg shadow-orange-900/20 text-sm"
-            >
+            <button type="button" onClick={onClose} className="flex-1 px-4 py-4 rounded-2xl font-bold text-neutral-500 hover:bg-neutral-50 dark:hover:bg-neutral-900 transition-all text-sm">Cancel</button>
+            <button type="submit" disabled={isSubmitting} className="flex-1 px-4 py-4 rounded-2xl font-bold bg-[#c2410c] text-white hover:bg-[#9a3412] disabled:opacity-50 transition-all shadow-lg shadow-orange-900/20 text-sm">
               {isSubmitting ? "Processing..." : "Confirm Term"}
             </button>
           </div>

@@ -27,7 +27,7 @@ export async function GET(
   }
 }
 
-// 2. PATCH: Saves the grades when you click the save button!
+// 2. PATCH: Saves the grades AND Quick Edits!
 export async function PATCH(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -36,26 +36,45 @@ export async function PATCH(
     const { id } = await params;
     const body = await req.json();
     
-    // Destructure exactly what we sent from the frontend payload
-    const { gradeData, prelims, finals, firstShift, secondShift, finalRating } = body;
+    // 🌟 UPDATED: Added monthlies to the destructured body!
+    const { 
+      code, 
+      description, 
+      lecUnits, 
+      labUnits,
+      gradeData, 
+      monthlies, // 🌟 NEW
+      prelims, 
+      midterms,
+      finals, 
+      firstShift, 
+      secondShift, 
+      finalRating 
+    } = body;
 
-    // Update the database!
+    // 🌟 UPDATED: Added monthlies to the save query!
     const updatedSubject = await prisma.subject.update({
       where: { id },
       data: {
-        gradeData,      // Saves the complex JSON tree (Quizzes, weights, etc)
-        prelims,        // Saves numeric Prelim grade
-        finals,         // Saves numeric Final grade
-        firstShift,     // Saves numeric 1st Shift (if Pre-Med)
-        secondShift,    // Saves numeric 2nd Shift (if Pre-Med)
-        finalRating,    // Saves the calculated final percentage
+        ...(code !== undefined && { code }),
+        ...(description !== undefined && { description }),
+        ...(lecUnits !== undefined && { lecUnits }),
+        ...(labUnits !== undefined && { labUnits }),
+        ...(gradeData !== undefined && { gradeData }),
+        ...(monthlies !== undefined && { monthlies }), // 🌟 NEW: Saves monthlies
+        ...(prelims !== undefined && { prelims }),
+        ...(midterms !== undefined && { midterms }),
+        ...(firstShift !== undefined && { firstShift }),
+        ...(secondShift !== undefined && { secondShift }),
+        ...(finals !== undefined && { finals }),
+        ...(finalRating !== undefined && { finalRating }),
       },
     });
 
     return NextResponse.json(updatedSubject);
   } catch (error: any) {
     console.error("Save Subject Error:", error.message);
-    return NextResponse.json({ error: "Failed to save grades" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to update subject" }, { status: 500 });
   }
 }
 
